@@ -515,7 +515,7 @@
               size="x-small"
               class="text-none font-weight-bold"
               prepend-icon="mdi-refresh"
-              @click="resetCurrentSession(); currentStep = 2"
+              @click="tryAgain"
             >
               Reset Screen
             </v-btn>
@@ -682,10 +682,14 @@
                 <div class="d-flex align-center justify-space-between mb-2">
                   <div class="text-caption font-weight-black text-indigo-darken-3 d-flex align-center ga-1">
                     <v-icon color="indigo" size="x-small">mdi-chart-bell-curve-cumulative</v-icon>
-                    <span>Learner Pitch Contour (F0)</span>
+                    <span>Pitch Contour & Intonation Chart (F0)</span>
                   </div>
+                  <v-chip size="x-small" color="indigo" variant="tonal" class="font-weight-black">
+                    Intonation Match {{ results.ipa_analysis.pitch_analysis.pitch_accuracy }}%
+                  </v-chip>
                 </div>
                 <div class="d-flex align-center justify-space-between text-caption text-grey mb-1" style="font-size: 10px;">
+                  <span><v-icon size="x-small" color="primary">mdi-minus</v-icon> Native Speaker</span>
                   <span><v-icon size="x-small" color="amber-darken-3">mdi-minus</v-icon> Learner Voice</span>
                 </div>
                 <!-- SVG Pitch Chart -->
@@ -700,6 +704,10 @@
                       v-if="pt.student_f0"
                       class="bg-amber-darken-3 rounded-circle"
                       :style="{ height: `${Math.min(48, Math.max(6, (pt.student_f0 - 70) / 4))}px`, width: '4px' }"
+                    ></div>
+                    <div
+                      class="bg-primary rounded-circle mt-1"
+                      :style="{ height: `${Math.min(48, Math.max(6, (pt.native_f0 - 70) / 4))}px`, width: '3px', opacity: 0.6 }"
                     ></div>
                   </div>
                 </div>
@@ -1213,6 +1221,8 @@ watch(practiceMode, () => {
 watch(results, (val) => {
   if (val) {
     currentStep.value = 3
+  } else if (currentStep.value === 3) {
+    currentStep.value = 2
   }
 })
 
