@@ -245,7 +245,7 @@
                   <div class="d-flex align-center ga-2 overflow-hidden">
                     <span class="hw-q-num font-weight-black text-caption">#{{ exIdx + 1 }}</span>
                     <span class="text-caption font-weight-bold text-truncate d-none d-md-inline">
-                      {{ exerciseCategory(ex.type).title }}
+                      {{ exerciseFormatLabel(ex.type) }}
                     </span>
                   </div>
                   <v-icon
@@ -992,6 +992,23 @@ const activeAnsweredCount = computed(() => {
   if (!activeAssignment.value) return 0
   return activeExercises.value.filter((ex) => isExerciseAnswered(activeAssignment.value, ex)).length
 })
+
+const EXERCISE_FORMAT_LABELS = {
+  listen_and_circle: 'Listen & Circle',
+  listen_and_tick: 'Listen & Tick',
+  listen_and_tick_or_cross: 'Tick / Cross',
+  listen_and_match: 'Listen & Match',
+  listen_and_number: 'Listen & Number',
+  read_and_fill_in_the_blank: 'Fill in Blank',
+  read_and_circle: 'Read & Circle',
+  read_and_match: 'Read & Match',
+  write_the_missing_word: 'Missing Word',
+  unscramble_words: 'Unscramble',
+  answer_the_question: 'Answer Question',
+}
+
+const exerciseFormatLabel = (type) =>
+  EXERCISE_FORMAT_LABELS[type] || exerciseCategory(type).title
 
 const openMission = (asg) => {
   activeAssignmentId.value = asg.assignment_id
