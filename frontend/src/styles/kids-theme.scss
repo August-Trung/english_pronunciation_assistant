@@ -34,20 +34,22 @@
   --kids-radius-pill: 9999px;
 }
 
-// Global Application Background (Soft, Fresh Sky/Ocean Tint)
-.v-application {
+// Scoped Student Studio Background (Soft, Fresh Sky/Ocean Tint)
+.kids-studio-root {
   background-color: var(--kids-bg-soft) !important;
   color: #1E293B !important;
-}
+  min-height: 100vh;
 
-.v-navigation-drawer {
-  background: #FFFFFF !important;
-  border-right: 2.5px solid #E2E8F0 !important;
-}
+  .v-navigation-drawer {
+    background: #FFFFFF !important;
+    border-right: 2.5px solid #E2E8F0 !important;
+  }
 
-.v-app-bar {
-  background: #FFFFFF !important;
-  border-bottom: 2.5px solid #E2E8F0 !important;
+  .v-app-bar {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 2.5px solid #E2E8F0 !important;
+  }
 }
 
 // ------------------------------------------------------------------------------
@@ -542,4 +544,38 @@
 
 .kids-floating {
   animation: kids-float-gentle 2.5s ease-in-out infinite;
+}
+
+// Starfall-style Hero Activity Cards
+.kids-hub-card {
+  border-radius: 28px !important;
+  border: 3px solid rgba(255, 255, 255, 0.55) !important;
+  border-bottom: 7px solid rgba(15, 23, 42, 0.22) !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.16) !important;
+  }
+
+  &:active {
+    transform: translateY(2px);
+  }
+}
+
+.kids-mini-tile {
+  border-radius: 20px !important;
+  border: 2px solid #E2E8F0 !important;
+  border-bottom: 4px solid #CBD5E1 !important;
+  background: #FFFFFF !important;
+  transition: transform 0.14s ease, border-color 0.14s ease !important;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #7DD3FC !important;
+    border-bottom-color: #38BDF8 !important;
+  }
 }
