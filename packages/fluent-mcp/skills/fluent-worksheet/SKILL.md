@@ -38,10 +38,12 @@ Whenever a question or its answer choices need illustrations (from the teacher's
 ## Workflow
 1. Extract source file via `fluent_extract_document(file_path)` if provided.
 2. Call `fluent_list_classes` to pick the target classroom.
-3. **Ask about illustrations (if not already specified by the teacher):** Ask the teacher whether they want:
-   - **Không cần ảnh (làm bài dạng chữ nhanh)**,
-   - **Tự vẽ ảnh hoạt hình minh họa bằng AI**, or
-   - **Dùng ảnh có sẵn trên máy của giảng viên** (ask them to drop/specify the image paths).
+3. **Ask the teacher for missing details (if not already specified):**
+   - Which **classroom** (friendly name + student count only, no raw IDs)
+   - Which **exercise groups / sub-formats** (friendly labels only, no snake_case)
+   - **How many questions** in total (e.g., 5, 10, 15, or let the teacher enter a custom number)
+   - **Topic / source file** (if not provided yet)
+   - **Illustrations:** whether they want **Không cần ảnh (dạng chữ nhanh)**, **Tự vẽ ảnh hoạt hình minh họa bằng AI**, or **Dùng ảnh có sẵn trên máy của giảng viên** (ask them to drop/specify the image paths).
 4. Call `fluent_get_worksheet_schema(exercise_types)`.
 5. If images were chosen, generate or read them, upload each via `fluent_upload_image`, and attach `question_image` / `option_images`.
 6. Call `fluent_validate_worksheet(worksheet_json)` until `valid: true`.

@@ -1,6 +1,6 @@
 {
   "name": "@augusttrung1278/fluent-mcp",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "FLUENT Educator MCP Server & Skill Installer for Antigravity, Codex, Claude Code, and Cursor",
   "type": "module",
   "bin": {
