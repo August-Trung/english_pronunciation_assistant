@@ -25,7 +25,11 @@ Whenever a question or its answer choices need illustrations (from the teacher's
 ## Workflow
 1. Extract source file via `fluent_extract_document(file_path)` if provided.
 2. Call `fluent_list_classes` to pick the target classroom.
-3. Call `fluent_get_worksheet_schema(exercise_types)`.
-4. Upload any needed illustrations via `fluent_upload_image`.
-5. Call `fluent_validate_worksheet(worksheet_json)` until `valid: true`.
-6. Summarize cleanly in Vietnamese (no raw IDs/snake_case) and publish via `fluent_create_assignment(..., assignment_type="worksheet", content_json=...)`.
+3. **Ask about illustrations (if not already specified by the teacher):** Ask the teacher whether they want:
+   - **Không cần ảnh (làm bài dạng chữ nhanh)**,
+   - **Tự vẽ ảnh hoạt hình minh họa bằng AI**, or
+   - **Dùng ảnh có sẵn trên máy của giảng viên** (ask them to drop/specify the image paths).
+4. Call `fluent_get_worksheet_schema(exercise_types)`.
+5. If images were chosen, generate or read them, upload each via `fluent_upload_image`, and attach `question_image` / `option_images`.
+6. Call `fluent_validate_worksheet(worksheet_json)` until `valid: true`.
+7. Summarize cleanly in Vietnamese (no raw IDs/snake_case) and publish via `fluent_create_assignment(..., assignment_type="worksheet", content_json=...)`.
