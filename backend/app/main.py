@@ -2473,27 +2473,70 @@ def clear_all_data(current_user: dict = Depends(require_super_admin_only)):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+BADGE_CATALOG = [
+    ("first_practice", "First Steps", "Complete 1 speaking or shadowing session.", "speaking", 1, "mdi-microphone", "light-blue"),
+    ("five_practices", "Voice Explorer", "Complete 5 speaking or shadowing sessions.", "speaking", 5, "mdi-account-voice", "indigo"),
+    ("twenty_practices", "Speaking Star", "Complete 20 speaking or shadowing sessions.", "speaking", 20, "mdi-star-circle", "amber-darken-2"),
+    ("fifty_practices", "Super Speaker", "Complete 50 speaking or shadowing sessions.", "speaking", 50, "mdi-crown", "purple"),
+    ("first_homework", "Homework Starter", "Submit your first class homework mission.", "homework", 1, "mdi-clipboard-check", "green"),
+    ("five_homeworks", "Mission Hero", "Submit 5 class homework missions.", "homework", 5, "mdi-rocket-launch", "teal"),
+    ("streak_3", "3-Day Spark", "Reach a 3-day learning streak.", "streak", 3, "mdi-fire", "orange-darken-2"),
+    ("streak_7", "7-Day Legend", "Reach a 7-day learning streak.", "streak", 7, "mdi-fire", "deep-orange"),
+    ("high_scorer", "Pronunciation Pro", "Score 8.5/10 or higher on a session.", "score", 85, "mdi-bullseye-arrow", "success"),
+    ("perfect_ten", "Perfect 10!", "Score 9.8/10 or higher on a session.", "score", 98, "mdi-trophy", "amber-darken-3"),
+]
+
 @app.get("/api/users/{user_id}/achievements")
 def get_user_achievements(user_id: int):
     try:
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
-        cursor.execute('SELECT COUNT(*) FROM history WHERE user_id = ? AND (IsXoa IS NULL OR IsXoa = 0)', (user_id,))
-        practice_count = cursor.fetchone()[0]
-        unlocked = 0
-        for badge_id, title, threshold in [('first_practice', 'First Practice', 1), ('five_practices', 'Five Practice Sessions', 5), ('twenty_practices', 'Twenty Practice Sessions', 20)]:
-            if practice_count >= threshold:
+        cursor.execute('SELECT COUNT(*), COALESCE(MAX(score), 0) FROM history WHERE user_id = ? AND COALESCE(IsXoa, 0) = 0', (user_id,))
+        practice_count, max_hist_score = cursor.fetchone()
+        cursor.execute('SELECT COUNT(*), COALESCE(MAX(score), 0) FROM submissions WHERE student_id = ? AND COALESCE(IsXoa, 0) = 0', (user_id,))
+        hw_count, max_sub_score = cursor.fetchone()
+        streak_val = calculate_user_streak(user_id, cursor)
+        best_score_x10 = int(round(max(float(max_hist_score or 0), float(max_sub_score or 0)) * 10))
+
+        metric_map = {
+            "speaking": int(practice_count or 0),
+            "homework": int(hw_count or 0),
+            "streak": int(streak_val or 0),
+            "score": best_score_x10,
+        }
+
+        unlocked_new = 0
+        for badge_id, title, _desc, metric_key, target, _icon, _color in BADGE_CATALOG:
+            if metric_map[metric_key] >= target:
                 cursor.execute('SELECT 1 FROM achievements WHERE user_id = ? AND badge_id = ?', (user_id, badge_id))
                 if not cursor.fetchone():
                     cursor.execute('INSERT OR IGNORE INTO achievements (user_id, badge_id, title, is_equipped) VALUES (?, ?, ?, 0)', (user_id, badge_id, title))
-                    unlocked += cursor.rowcount
+                    unlocked_new += cursor.rowcount
         conn.commit()
-        cursor.execute("SELECT badge_id, title, is_equipped FROM achievements WHERE user_id = ?", (user_id,))
-        rows = cursor.fetchall()
+        cursor.execute("SELECT badge_id, is_equipped FROM achievements WHERE user_id = ?", (user_id,))
+        owned_map = {r[0]: bool(r[1]) for r in cursor.fetchall()}
         conn.close()
-        if unlocked:
+        if unlocked_new:
             export_db_to_json()
-        achievements = [{"badge_id": r[0], "title": r[1], "is_equipped": bool(r[2])} for r in rows]
+
+        achievements = []
+        for badge_id, title, desc, metric_key, target, icon, color in BADGE_CATALOG:
+            is_unlocked = badge_id in owned_map
+            cur_val = metric_map[metric_key]
+            display_progress = min(target, cur_val) if metric_key != "score" else min(100, int(round((cur_val / target) * 100)))
+            display_target = target if metric_key != "score" else 100
+            achievements.append({
+                "badge_id": badge_id,
+                "title": title,
+                "description": desc,
+                "icon": icon,
+                "color": color,
+                "category": metric_key,
+                "unlocked": is_unlocked,
+                "is_equipped": owned_map.get(badge_id, False),
+                "progress": target if is_unlocked and metric_key != "score" else display_progress,
+                "target": display_target,
+            })
         return {"achievements": achievements}
     except Exception:
         raise HTTPException(status_code=500, detail='Could not load achievements.')
