@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import StudentHubView from '@/views/StudentHubView.vue'
 import PracticeView from '@/views/PracticeView.vue'
 import ShadowingView from '@/views/ShadowingView.vue'
 import FlashcardsView from '@/views/FlashcardsView.vue'
@@ -13,7 +14,8 @@ import StudentHomeworkView from '@/views/StudentHomeworkView.vue'
 import ClassJoinView from '@/views/ClassJoinView.vue'
 
 const routes = [
-  { path: '/', name: 'practice', component: PracticeView },
+  { path: '/', name: 'hub', component: StudentHubView },
+  { path: '/speaking', name: 'practice', component: PracticeView },
   { path: '/shadowing', name: 'shadowing', component: ShadowingView },
   { path: '/join', name: 'class-join', component: ClassJoinView },
   { path: '/homework', name: 'homework', component: StudentHomeworkView },
@@ -40,7 +42,7 @@ router.beforeEach((to, from, next) => {
   const isMyHanh = window.location.hostname.includes('myhanh') || window.location.search.includes('mode=myhanh')
   if (isMyHanh) {
     if (to.path === '/homework' && to.query.join_code) return next({ path: '/join', query: { ...to.query } })
-    const allowed = ['/join', '/', '/shadowing', '/homework', '/leaderboard', '/history', '/profile', '/teacher']
+    const allowed = ['/join', '/', '/speaking', '/shadowing', '/homework', '/leaderboard', '/history', '/profile', '/teacher']
     if (!allowed.includes(to.path)) {
       return next('/')
     }
