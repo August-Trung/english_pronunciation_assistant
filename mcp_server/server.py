@@ -1,7 +1,9 @@
 """FLUENT Educator MCP Server (stdio) using official MCP Python SDK v2."""
 from __future__ import annotations
 
+import base64
 import json
+from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -117,6 +119,27 @@ async def fluent_create_flashcard_deck(
         cards=cards,
         difficulty=difficulty,
     )
+    return json.dumps(result, ensure_ascii=False, indent=2)
+
+
+@mcp.tool()
+async def fluent_upload_image(
+    file_path: str = "",
+    image_base64: str = "",
+    filename: str = "image.png",
+) -> str:
+    """Upload a local or agent-generated image (by file_path or image_base64) to FLUENT storage and return its public image_url."""
+    encoded = image_base64.strip()
+    target_name = filename
+    if file_path.strip():
+        p = Path(file_path).expanduser().resolve()
+        if not p.exists() or not p.is_file():
+            raise FileNotFoundError(f"Image file not found: {file_path}")
+        encoded = base64.b64encode(p.read_bytes()).decode("ascii")
+        target_name = p.name
+    if not encoded:
+        raise ValueError("Provide either 'file_path' or 'image_base64'.")
+    result = await _client.upload_image(image_base64=encoded, filename=target_name)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
 

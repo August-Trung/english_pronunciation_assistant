@@ -178,6 +178,17 @@ class FluentApiClient:
             )
         return self._parse_response(resp)
 
+    async def upload_image(
+        self,
+        image_base64: str,
+        filename: str = "image.png",
+    ) -> dict[str, Any]:
+        headers = await self._ensure_auth()
+        payload = {"image_base64": image_base64, "filename": filename}
+        async with self._http() as client:
+            resp = await client.post("/api/educator/upload-image", json=payload, headers=headers)
+        return self._parse_response(resp)
+
     @staticmethod
     def _parse_response(resp: httpx.Response) -> dict[str, Any]:
         try:
