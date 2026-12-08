@@ -25,7 +25,7 @@
               <span class="kids-pill-badge kids-pill-gold text-caption">⭐ AI Voice Coach</span>
             </div>
             <div class="text-caption font-weight-medium" style="opacity: 0.95;">
-              Pick a fun topic or sentence, speak clearly, and earn star badges!
+              Pick a topic or sentence and practise speaking clearly.
             </div>
           </div>
         </div>
@@ -41,256 +41,333 @@
       </div>
     </v-card>
 
-    <v-row class="ma-0 ga-2">
-      <!-- Left column: Input, Mode selection, Library and Recording -->
-      <v-col cols="12" md="6" class="pa-1 sticky-left-col">
-        <div class="kids-question-box mb-3">
-          <!-- Clean Step 1 Header & Actions (Reference Photo 2 Style) -->
-          <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
-            <div class="kids-question-header-pill">
-              <v-icon size="small">{{ practiceMode === 'reading' ? 'mdi-book-open-variant' : 'mdi-microphone' }}</v-icon>
-              <span>{{ practiceMode === 'reading' ? 'STEP 1: MODEL SENTENCE' : 'STEP 1: SPEAKING TOPIC' }}</span>
-            </div>
-
-            <div class="d-flex align-center ga-2">
-              <button
-                type="button"
-                class="kids-btn-pill kids-btn-sm font-weight-black"
-                :class="rememberSession ? 'kids-btn-blue' : 'kids-btn-white'"
-                @click="rememberSession = !rememberSession; onRememberSessionToggle(rememberSession)"
-              >
-                <v-icon size="x-small">{{ rememberSession ? 'mdi-bookmark-check' : 'mdi-bookmark-outline' }}</v-icon>
-                <span>{{ rememberSession ? 'Result Saved' : 'Remember Result' }}</span>
-              </button>
-              <button
-                type="button"
-                class="kids-btn-pill kids-btn-white kids-btn-sm"
-                title="Xem hướng dẫn luyện phát âm"
-                @click="replaySpeakingTour"
-              >
-                <v-icon size="small" color="amber-darken-3">mdi-lightbulb-on-outline</v-icon>
-              </button>
-            </div>
-          </div>
-
-          <!-- Mode Selector: 2 Chunky Candy Pills -->
-          <div id="tour-speaking-mode-toggle" class="d-flex align-center ga-2 mb-3">
-            <button
-              type="button"
-              class="kids-btn-pill flex-grow-1 py-2 font-weight-black text-body-2"
-              :class="practiceMode === 'speaking' ? 'kids-btn-blue' : 'kids-btn-white'"
-              @click="practiceMode = 'speaking'"
-            >
-              <v-icon size="small">mdi-account-voice</v-icon> Free Speaking Topic
-            </button>
-            <button
-              type="button"
-              class="kids-btn-pill flex-grow-1 py-2 font-weight-black text-body-2"
-              :class="practiceMode === 'reading' ? 'kids-btn-purple' : 'kids-btn-white'"
-              @click="practiceMode = 'reading'"
-            >
-              <v-icon size="small">mdi-book-open-page-variant</v-icon> Sentence Reading
-            </button>
-          </div>
-
-          <!-- Topic input with TTS button -->
-          <v-text-field
-            v-model="topic"
-            :placeholder="practiceMode === 'reading' ? 'Select or enter model sentence to practice reading...' : 'Enter topic or question (e.g. What is your favorite color?)'"
-            variant="outlined"
-            density="comfortable"
-            hide-details
-            class="mb-3"
-            color="primary"
+    <!-- Centered 3-Step Duolingo Flow Container -->
+    <div style="max-width: 820px; margin: 0 auto;">
+      <!-- Compact Step Progress Header -->
+      <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-4 px-1">
+        <div class="d-flex align-center flex-wrap ga-2">
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-sm font-weight-black"
+            :class="currentStep === 1 ? 'kids-btn-blue' : 'kids-btn-white'"
+            @click="currentStep = 1"
           >
-            <template #append-inner>
-              <span class="d-inline-flex align-center cursor-pointer mr-1">
-                <v-btn
-                  id="tour-speaking-settings-btn"
-                  icon="mdi-tune"
-                  size="x-small"
-                  variant="text"
-                  color="grey-darken-1"
-                  title="TTS Voice Settings (US/UK, Male/Female)"
-                />
-                <v-menu activator="parent" location="bottom end" :close-on-content-click="false">
-                  <v-card class="pa-4 text-body-2" width="320" border elevation="4" rounded="lg">
-                    <div class="text-subtitle-1 font-weight-black text-secondary mb-3 d-flex align-center justify-space-between border-bottom pb-2">
-                      <span>TTS Voice Settings</span>
-                      <v-icon color="primary">mdi-account-voice</v-icon>
-                    </div>
-                    
-                    <div class="font-weight-bold text-grey-darken-3 mb-2 text-subtitle-2">1. Pronunciation Accent:</div>
-                    <v-btn-toggle
-                      v-model="ttsAccent"
-                      color="primary"
-                      density="comfortable"
-                      mandatory
-                      block
-                      class="mb-3"
-                      variant="outlined"
-                      @update:model-value="saveTtsSettings"
-                    >
-                      <v-btn value="en-GB" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-earth">
-                        UK Accent (British)
-                      </v-btn>
-                      <v-btn value="en-US" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-earth">
-                        US Accent (American)
-                      </v-btn>
-                    </v-btn-toggle>
+            <span>1. Choose</span>
+          </button>
+          <v-icon size="x-small" color="grey-darken-1">mdi-chevron-right</v-icon>
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-sm font-weight-black"
+            :class="currentStep === 2 ? 'kids-btn-purple' : 'kids-btn-white'"
+            @click="currentStep = 2"
+          >
+            <span>2. Speak</span>
+          </button>
+          <v-icon size="x-small" color="grey-darken-1">mdi-chevron-right</v-icon>
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-sm font-weight-black"
+            :class="currentStep === 3 ? 'kids-btn-green' : 'kids-btn-white'"
+            :disabled="!results"
+            :style="!results ? 'opacity: 0.5; cursor: not-allowed;' : ''"
+            @click="results && (currentStep = 3)"
+          >
+            <span>3. Result</span>
+          </button>
+        </div>
 
-                    <div class="font-weight-bold text-grey-darken-3 mb-2 text-subtitle-2">2. Voice Gender:</div>
-                    <v-btn-toggle
-                      v-model="ttsGender"
-                      color="primary"
-                      density="comfortable"
-                      mandatory
-                      block
-                      class="mb-4"
-                      variant="outlined"
-                      @update:model-value="saveTtsSettings"
-                    >
-                      <v-btn value="female" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-gender-female">
-                        Female Voice
-                      </v-btn>
-                      <v-btn value="male" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-gender-male">
-                        Male Voice
-                      </v-btn>
-                    </v-btn-toggle>
+        <div class="d-flex align-center ga-2">
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-sm font-weight-black"
+            :class="rememberSession ? 'kids-btn-blue' : 'kids-btn-white'"
+            @click="rememberSession = !rememberSession; onRememberSessionToggle(rememberSession)"
+          >
+            <v-icon size="x-small">{{ rememberSession ? 'mdi-bookmark-check' : 'mdi-bookmark-outline' }}</v-icon>
+            <span>{{ rememberSession ? 'Result Saved' : 'Remember Result' }}</span>
+          </button>
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-white kids-btn-sm"
+            title="View Pronunciation Practice Tour"
+            @click="replaySpeakingTour"
+          >
+            <v-icon size="small" color="amber-darken-3">mdi-help-circle-outline</v-icon>
+          </button>
+        </div>
+      </div>
 
-                    <v-btn
-                      color="primary"
-                      variant="tonal"
-                      size="comfortable"
-                      block
-                      prepend-icon="mdi-volume-high"
-                      class="font-weight-bold text-none"
-                      @click="speakText('Hello! Welcome to Fluent English practice.')"
-                    >
-                      Test Selected Voice
-                    </v-btn>
-                  </v-card>
-                </v-menu>
-              </span>
+      <!-- STEP 1: CHOOSE TOPIC OR SENTENCE -->
+      <div v-if="currentStep === 1" class="kids-question-box mb-4">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
+          <div class="kids-question-header-pill">
+            <v-icon size="small">{{ practiceMode === 'reading' ? 'mdi-book-open-variant' : 'mdi-microphone' }}</v-icon>
+            <span>{{ practiceMode === 'reading' ? 'STEP 1: MODEL SENTENCE' : 'STEP 1: SPEAKING TOPIC' }}</span>
+          </div>
+        </div>
 
+        <!-- Mode Selector: 2 Chunky Candy Pills -->
+        <div id="tour-speaking-mode-toggle" class="d-flex align-center ga-2 mb-3">
+          <button
+            type="button"
+            class="kids-btn-pill flex-grow-1 py-2 font-weight-black text-body-2"
+            :class="practiceMode === 'speaking' ? 'kids-btn-blue' : 'kids-btn-white'"
+            @click="practiceMode = 'speaking'"
+          >
+            <v-icon size="small">mdi-account-voice</v-icon> Free Speaking Topic
+          </button>
+          <button
+            type="button"
+            class="kids-btn-pill flex-grow-1 py-2 font-weight-black text-body-2"
+            :class="practiceMode === 'reading' ? 'kids-btn-purple' : 'kids-btn-white'"
+            @click="practiceMode = 'reading'"
+          >
+            <v-icon size="small">mdi-book-open-page-variant</v-icon> Model Sentence
+          </button>
+        </div>
+
+        <!-- Topic input with TTS button -->
+        <v-text-field
+          v-model="topic"
+          :placeholder="practiceMode === 'reading' ? 'Select or enter model sentence to practice reading...' : 'Enter topic or question (e.g. What is your favorite color?)'"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          class="mb-3"
+          color="primary"
+        >
+          <template #append-inner>
+            <span class="d-inline-flex align-center cursor-pointer mr-1">
               <v-btn
-                v-if="topic.trim()"
-                :color="isSpeaking ? 'success' : 'primary'"
+                id="tour-speaking-settings-btn"
+                icon="mdi-tune"
+                size="x-small"
                 variant="text"
-                density="compact"
-                icon="mdi-volume-high"
-                :title="isSpeaking ? 'Reading sample...' : 'Listen TTS Audio'"
-                class="mr-1"
-                @click="speakText(topic)"
+                color="grey-darken-1"
+                title="TTS Voice Settings (US/UK, Male/Female)"
               />
-              <v-btn
-                color="secondary"
-                variant="text"
-                density="compact"
-                icon="mdi-dice-5-outline"
-                :title="practiceMode === 'reading' ? 'Select Random Sentence' : 'Select Random Topic'"
-                @click="getRandomTopic"
-              />
-            </template>
-          </v-text-field>
+              <v-menu activator="parent" location="bottom end" :close-on-content-click="false">
+                <v-card class="pa-4 text-body-2" width="320" border elevation="4" rounded="lg">
+                  <div class="text-subtitle-1 font-weight-black text-secondary mb-3 d-flex align-center justify-space-between border-bottom pb-2">
+                    <span>TTS Voice Settings</span>
+                    <v-icon color="primary">mdi-account-voice</v-icon>
+                  </div>
 
-          <!-- Dynamic Preset Library Section -->
-          <div class="mb-3">
-            <div class="text-caption font-weight-bold text-grey-darken-1 mb-1 d-flex align-center justify-space-between ga-2 flex-nowrap">
-              <span class="d-flex align-center text-truncate">
-                <v-icon color="primary" size="small" class="mr-1 flex-shrink-0">mdi-school-outline</v-icon>
-                <span class="text-truncate">{{ practiceMode === 'reading' ? 'Model Sentence Library:' : 'Topic Suggestions:' }}</span>
-              </span>
-              <span class="text-caption text-primary font-weight-bold text-no-wrap flex-shrink-0">
-                {{ GRADE_LEVELS.find(g => g.id === selectedGrade)?.badge }}
-              </span>
-            </div>
-
-            <!-- Grade Tabs -->
-            <v-tabs
-              v-model="selectedGrade"
-              color="primary"
-              density="compact"
-              align-tabs="start"
-              class="mb-2 border-bottom"
-            >
-              <v-tab
-                v-for="grade in GRADE_LEVELS"
-                :key="grade.id"
-                :value="grade.id"
-                class="text-none font-weight-bold text-caption px-2 py-1"
-                style="min-width: 0;"
-              >
-                <v-icon size="x-small" class="mr-1" :color="grade.color">{{ grade.icon }}</v-icon>
-                <span class="d-none d-sm-inline">{{ grade.name }}</span>
-                <span class="d-inline d-sm-none">{{ grade.shortName }}</span>
-              </v-tab>
-            </v-tabs>
-
-            <!-- Mode 1: Speaking Mode Topic Chips -->
-            <div v-if="practiceMode === 'speaking'" class="d-flex flex-wrap ga-1 my-2">
-              <v-chip
-                v-for="item in SPEAKING_TOPICS[selectedGrade]"
-                :key="item"
-                size="small"
-                :color="topic === item ? 'primary' : 'secondary'"
-                :variant="topic === item ? 'elevated' : 'tonal'"
-                class="text-none"
-                @click="topic = item"
-              >
-                <v-icon start size="x-small">mdi-comment-question-outline</v-icon>
-                <span class="text-truncate" style="max-width: 220px;">{{ item }}</span>
-              </v-chip>
-            </div>
-
-            <!-- Mode 2: Reading Mode Sentence Library -->
-            <div v-else>
-              <div v-for="cat in READING_LIBRARY[selectedGrade]" :key="cat.topic" class="mb-2">
-                <div class="text-caption font-weight-black text-grey-darken-2 mb-1 d-flex align-center">
-                  <v-icon size="x-small" color="primary" class="mr-1">mdi-folder-text-outline</v-icon>
-                  {{ cat.topic }}
-                </div>
-                <div class="d-flex flex-wrap ga-1">
-                  <v-chip
-                    v-for="sent in cat.sentences"
-                    :key="sent"
-                    size="small"
-                    :color="topic === sent ? 'primary' : 'grey-darken-3'"
-                    :variant="topic === sent ? 'elevated' : 'tonal'"
-                    class="text-none pr-1"
-                    @click="topic = sent"
+                  <div class="font-weight-bold text-grey-darken-3 mb-2 text-subtitle-2">1. Pronunciation Accent:</div>
+                  <v-btn-toggle
+                    v-model="ttsAccent"
+                    color="primary"
+                    density="comfortable"
+                    mandatory
+                    block
+                    class="mb-3"
+                    variant="outlined"
+                    @update:model-value="saveTtsSettings"
                   >
-                    <span class="text-truncate" style="max-width: 200px;">{{ sent }}</span>
-                    <v-btn
-                      icon="mdi-volume-high"
-                      size="x-small"
-                      variant="text"
-                      color="primary"
-                      class="ml-1"
-                      title="Listen Native Audio"
-                      @click.stop="speakText(sent)"
-                    />
-                  </v-chip>
-                </div>
+                    <v-btn value="en-GB" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-earth">
+                      UK Accent (British)
+                    </v-btn>
+                    <v-btn value="en-US" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-earth">
+                      US Accent (American)
+                    </v-btn>
+                  </v-btn-toggle>
+
+                  <div class="font-weight-bold text-grey-darken-3 mb-2 text-subtitle-2">2. Voice Gender:</div>
+                  <v-btn-toggle
+                    v-model="ttsGender"
+                    color="primary"
+                    density="comfortable"
+                    mandatory
+                    block
+                    class="mb-4"
+                    variant="outlined"
+                    @update:model-value="saveTtsSettings"
+                  >
+                    <v-btn value="female" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-gender-female">
+                      Female Voice
+                    </v-btn>
+                    <v-btn value="male" size="small" class="text-none font-weight-bold flex-grow-1" prepend-icon="mdi-gender-male">
+                      Male Voice
+                    </v-btn>
+                  </v-btn-toggle>
+
+                  <v-btn
+                    color="primary"
+                    variant="tonal"
+                    size="comfortable"
+                    block
+                    prepend-icon="mdi-volume-high"
+                    class="font-weight-bold text-none"
+                    @click="speakText('Hello! Welcome to Fluent English practice.')"
+                  >
+                    Test Selected Voice
+                  </v-btn>
+                </v-card>
+              </v-menu>
+            </span>
+
+            <v-btn
+              v-if="topic.trim()"
+              :color="isSpeaking ? 'success' : 'primary'"
+              variant="text"
+              density="compact"
+              icon="mdi-volume-high"
+              :title="isSpeaking ? 'Reading sample...' : 'Listen TTS Audio'"
+              class="mr-1"
+              @click="speakText(topic)"
+            />
+            <v-btn
+              color="secondary"
+              variant="text"
+              density="compact"
+              icon="mdi-dice-5-outline"
+              :title="practiceMode === 'reading' ? 'Select Random Sentence' : 'Select Random Topic'"
+              @click="getRandomTopic"
+            />
+          </template>
+        </v-text-field>
+
+        <!-- Dynamic Preset Library Section -->
+        <div class="mb-4">
+          <div class="text-caption font-weight-bold text-grey-darken-1 mb-1 d-flex align-center justify-space-between ga-2 flex-nowrap">
+            <span class="d-flex align-center text-truncate">
+              <v-icon color="primary" size="small" class="mr-1 flex-shrink-0">mdi-school-outline</v-icon>
+              <span class="text-truncate">{{ practiceMode === 'reading' ? 'Model Sentence Library:' : 'Topic Suggestions:' }}</span>
+            </span>
+            <span class="text-caption text-primary font-weight-bold text-no-wrap flex-shrink-0">
+              {{ GRADE_LEVELS.find(g => g.id === selectedGrade)?.badge }}
+            </span>
+          </div>
+
+          <!-- Grade Tabs -->
+          <v-tabs
+            v-model="selectedGrade"
+            color="primary"
+            density="compact"
+            align-tabs="start"
+            class="mb-2 border-bottom"
+          >
+            <v-tab
+              v-for="grade in GRADE_LEVELS"
+              :key="grade.id"
+              :value="grade.id"
+              class="text-none font-weight-bold text-caption px-2 py-1"
+              style="min-width: 0;"
+            >
+              <v-icon size="x-small" class="mr-1" :color="grade.color">{{ grade.icon }}</v-icon>
+              <span class="d-none d-sm-inline">{{ grade.name }}</span>
+              <span class="d-inline d-sm-none">{{ grade.shortName }}</span>
+            </v-tab>
+          </v-tabs>
+
+          <!-- Mode 1: Speaking Mode Topic Chips -->
+          <div v-if="practiceMode === 'speaking'" class="d-flex flex-wrap ga-1 my-2">
+            <v-chip
+              v-for="item in SPEAKING_TOPICS[selectedGrade]"
+              :key="item"
+              size="small"
+              :color="topic === item ? 'primary' : 'secondary'"
+              :variant="topic === item ? 'elevated' : 'tonal'"
+              class="text-none"
+              @click="topic = item"
+            >
+              <v-icon start size="x-small">mdi-comment-question-outline</v-icon>
+              <span class="text-truncate" style="max-width: 240px;">{{ item }}</span>
+            </v-chip>
+          </div>
+
+          <!-- Mode 2: Reading Mode Sentence Library -->
+          <div v-else>
+            <div v-for="cat in READING_LIBRARY[selectedGrade]" :key="cat.topic" class="mb-2">
+              <div class="text-caption font-weight-black text-grey-darken-2 mb-1 d-flex align-center">
+                <v-icon size="x-small" color="primary" class="mr-1">mdi-folder-text-outline</v-icon>
+                {{ cat.topic }}
+              </div>
+              <div class="d-flex flex-wrap ga-1">
+                <v-chip
+                  v-for="sent in cat.sentences"
+                  :key="sent"
+                  size="small"
+                  :color="topic === sent ? 'primary' : 'grey-darken-3'"
+                  :variant="topic === sent ? 'elevated' : 'tonal'"
+                  class="text-none pr-1"
+                  @click="topic = sent"
+                >
+                  <span class="text-truncate" style="max-width: 220px;">{{ sent }}</span>
+                  <v-btn
+                    icon="mdi-volume-high"
+                    size="x-small"
+                    variant="text"
+                    color="primary"
+                    class="ml-1"
+                    title="Listen Native Audio"
+                    @click.stop="speakText(sent)"
+                  />
+                </v-chip>
               </div>
             </div>
           </div>
+        </div>
 
-          <v-divider class="my-2" />
+        <!-- Step 1 Primary CTA -->
+        <div class="d-flex flex-column align-center pt-2">
+          <button
+            type="button"
+            class="kids-btn-pill kids-btn-green kids-btn-lg px-8 py-3 text-body-1 font-weight-black kids-sparkle-pill"
+            :disabled="!topic.trim()"
+            @click="currentStep = 2"
+          >
+            <span>Start Practice →</span>
+          </button>
+          <span v-if="!topic.trim()" class="text-caption font-weight-bold text-grey-darken-1 mt-2">
+            Please select or enter a topic or sentence above to continue.
+          </span>
+        </div>
+      </div>
 
-          <!-- Step 2: Voice Studio Console -->
-          <div class="d-flex align-center ga-2 mb-2">
-            <v-avatar color="error-lighten-5" size="32" class="text-error mr-1 border">
-              <v-icon size="x-small">mdi-microphone-outline</v-icon>
-            </v-avatar>
-            <div class="text-subtitle-2 font-weight-black text-secondary">
-              Step 2: {{ practiceMode === 'reading' ? 'Read Model Sentence Aloud' : 'Voice Speaking Response' }}
+      <!-- STEP 2: SPEAK -->
+      <div v-if="currentStep === 2" class="d-flex flex-column ga-3 mb-4">
+        <!-- Centered Target Prompt Box -->
+        <div class="kids-question-box text-center">
+          <div class="d-flex align-center justify-center mb-2">
+            <div class="kids-question-header-pill">
+              <v-icon size="small">{{ practiceMode === 'reading' ? 'mdi-book-open-variant' : 'mdi-microphone' }}</v-icon>
+              <span>{{ practiceMode === 'reading' ? 'READ THIS MODEL SENTENCE' : 'SPEAK ABOUT THIS TOPIC' }}</span>
             </div>
           </div>
 
-          <!-- Console Controls -->
-          <div class="d-flex flex-column align-center justify-center py-1 w-100">
-            <v-row class="ma-0 w-100 align-center justify-center mb-1" style="max-width: 320px;">
+          <div class="text-h6 text-sm-h5 font-weight-black text-secondary my-3 px-2" style="line-height: 1.4;">
+            {{ topic.trim() || 'No topic or sentence selected yet.' }}
+          </div>
+
+          <div class="d-flex align-center justify-center flex-wrap ga-2">
+            <button
+              v-if="topic.trim()"
+              type="button"
+              class="kids-btn-pill kids-btn-blue kids-btn-sm font-weight-black"
+              @click="speakText(topic)"
+            >
+              <v-icon size="small">{{ isSpeaking ? 'mdi-volume-high' : 'mdi-volume-medium' }}</v-icon>
+              <span>{{ isSpeaking ? 'Playing...' : 'Listen (TTS)' }}</span>
+            </button>
+            <button
+              type="button"
+              class="kids-btn-pill kids-btn-white kids-btn-sm font-weight-black"
+              @click="currentStep = 1"
+            >
+              <span>← Change Topic / Sentence</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Centered Voice Studio Console -->
+        <v-card class="pa-5 bg-white kids-card text-center">
+          <div class="d-flex flex-column align-center justify-center w-100">
+            <div class="text-subtitle-2 font-weight-black text-secondary mb-3">
+              {{ practiceMode === 'reading' ? 'Tap the microphone and read the sentence aloud' : 'Tap the microphone and record your answer' }}
+            </div>
+
+            <v-row class="ma-0 w-100 align-center justify-center mb-2" style="max-width: 320px;">
               <v-col cols="3" class="pa-0 d-flex justify-end"></v-col>
               <v-col cols="6" class="pa-0 d-flex justify-center">
                 <div class="d-flex align-center justify-center">
@@ -313,14 +390,14 @@
                   color="error"
                   variant="outlined"
                   density="comfortable"
-                  title="Clear active practice results"
+                  title="Clear active recording"
                   :disabled="isAnalyzing"
                   @click="resetCurrentSession"
                 />
               </v-col>
             </v-row>
 
-            <div class="text-center mb-2">
+            <div class="text-center mb-2" style="min-height: 24px;">
               <template v-if="isRecording">
                 <div class="d-flex align-center justify-center text-error font-weight-black text-caption animate-pulse">
                   <v-icon color="error" class="mr-1 animate-pulse" size="x-small">mdi-record-rec</v-icon>
@@ -328,8 +405,13 @@
                 </div>
               </template>
               <template v-else-if="!topic.trim()">
-                <span class="text-caption font-weight-bold text-grey-darken-1" style="font-size: 11px;">
-                  Please select or enter a topic first
+                <span class="text-caption font-weight-bold text-grey-darken-1">
+                  Please go back and select or enter a topic first.
+                </span>
+              </template>
+              <template v-else-if="!audioUrl">
+                <span class="text-caption font-weight-bold text-grey-darken-1">
+                  Tap the microphone to start recording.
                 </span>
               </template>
             </div>
@@ -348,7 +430,7 @@
               border
               flat
               rounded="pill"
-              class="pa-2 bg-grey-lighten-4 w-100 d-flex align-center ga-3 mb-2"
+              class="pa-2 bg-grey-lighten-4 w-100 d-flex align-center ga-3 mb-3"
               max-width="500"
             >
               <v-btn
@@ -360,7 +442,7 @@
                 title="Play / Pause"
                 @click="togglePlay"
               />
-              
+
               <v-slider
                 v-model="currentTime"
                 :max="audioDuration || 1"
@@ -373,16 +455,40 @@
                 class="ma-0 flex-grow-1"
                 @update:model-value="seekAudio"
               />
-              
+
               <div class="text-caption font-weight-black text-grey-darken-2 text-no-wrap px-2">
                 {{ formatTime(currentTime) }} / {{ formatTime(audioDuration) }}
               </div>
             </v-card>
 
-            <!-- Evaluate Action Button (Candy Pill Style - Photo 2) -->
+            <!-- Loading State while Analyzing -->
+            <div v-if="isAnalyzing" class="d-flex flex-column align-center justify-center py-4">
+              <v-progress-circular indeterminate color="primary" size="44" width="4" class="mb-2" />
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ loadingText }}</div>
+            </div>
+
+            <!-- Error Alert Card -->
+            <v-card v-if="errorMessage" border flat rounded="lg" class="pa-4 my-2 bg-orange-lighten-5 text-center w-100" max-width="520">
+              <v-icon color="warning" size="36" class="mb-2">mdi-alert-circle-outline</v-icon>
+              <div class="text-subtitle-2 font-weight-black text-warning-darken-3 mb-1">Evaluation Failed</div>
+              <div class="text-caption text-grey-darken-2 mb-3">{{ errorMessage }}</div>
+              <v-btn
+                color="warning"
+                variant="outlined"
+                size="small"
+                class="font-weight-bold text-none"
+                prepend-icon="mdi-refresh"
+                @click="errorMessage = null"
+              >
+                Dismiss
+              </v-btn>
+            </v-card>
+
+            <!-- Evaluate Action Button -->
             <button
               id="tour-speaking-evaluate-btn"
-              class="kids-btn-pill kids-btn-green kids-btn-lg w-100 py-3.5 text-body-1 font-weight-black mt-3 kids-sparkle-pill"
+              class="kids-btn-pill kids-btn-green kids-btn-lg w-100 py-3.5 text-body-1 font-weight-black mt-2 kids-sparkle-pill"
+              style="max-width: 440px;"
               :disabled="!audioBlob || !topic.trim() || isAnalyzing"
               @click="analyzeSpeech"
             >
@@ -390,12 +496,12 @@
               {{ isAnalyzing ? 'Evaluating Your Speech...' : 'Evaluate Pronunciation ⭐' }}
             </button>
           </div>
-        </div>
-      </v-col>
+        </v-card>
+      </div>
 
-      <!-- Right column: Analysis Results -->
-      <v-col cols="12" md="6" class="pa-1">
-        <v-card class="pa-4 bg-white min-h-100 d-flex flex-column kids-card">
+      <!-- STEP 3: RESULT -->
+      <div v-if="currentStep === 3 && results" class="mb-4">
+        <v-card class="pa-4 bg-white d-flex flex-column kids-card">
           <div class="d-flex align-center justify-space-between ga-2 mb-3">
             <div class="d-flex align-center ga-2">
               <v-avatar color="success-lighten-5" size="36" class="text-success mr-1 border">
@@ -404,50 +510,19 @@
               <div class="text-subtitle-1 font-weight-black text-secondary">Evaluation Results</div>
             </div>
             <v-btn
-              v-if="results"
               variant="outlined"
               color="grey-darken-2"
               size="x-small"
               class="text-none font-weight-bold"
               prepend-icon="mdi-refresh"
-              @click="resetCurrentSession"
+              @click="resetCurrentSession(); currentStep = 2"
             >
               Reset Screen
             </v-btn>
           </div>
 
-          <!-- Error Alert Card -->
-          <v-card v-if="errorMessage" border flat rounded="lg" class="pa-4 mb-3 bg-orange-lighten-5 text-center">
-            <v-icon color="warning" size="36" class="mb-2">mdi-alert-circle-outline</v-icon>
-            <div class="text-subtitle-2 font-weight-black text-warning-darken-3 mb-1">Evaluation Failed</div>
-            <div class="text-caption text-grey-darken-2 mb-3">{{ errorMessage }}</div>
-            <v-btn
-              color="warning"
-              variant="outlined"
-              size="small"
-              class="font-weight-bold text-none"
-              prepend-icon="mdi-refresh"
-              @click="errorMessage = null"
-            >
-              Try Again
-            </v-btn>
-          </v-card>
-
-          <!-- Empty state -->
-          <div v-else-if="!results && !isAnalyzing" class="d-flex flex-column align-center justify-center flex-grow-1 text-grey-darken-1 py-8">
-            <v-icon size="48" color="grey-lighten-2" class="mb-2">mdi-comment-text-voice-outline</v-icon>
-            <div class="text-subtitle-2 font-weight-bold text-grey">No Analysis Results Yet</div>
-            <div class="text-caption text-center px-6">Complete your response on the left and click button to start evaluation!</div>
-          </div>
-
-          <!-- Loading state -->
-          <div v-if="isAnalyzing" class="d-flex flex-column align-center justify-center flex-grow-1 py-8">
-            <v-progress-circular indeterminate color="primary" size="48" width="4" class="mb-3" />
-            <div class="text-subtitle-2 font-weight-black text-primary">{{ loadingText }}</div>
-          </div>
-
           <!-- Score details -->
-          <div v-if="results && !isAnalyzing" class="flex-grow-1">
+          <div class="flex-grow-1">
             <!-- 1. TRANSCRIBED SPOKEN TEXT -->
             <div class="mb-3">
               <div class="text-caption font-weight-bold text-grey-darken-2 mb-1 d-flex align-center">
@@ -607,14 +682,10 @@
                 <div class="d-flex align-center justify-space-between mb-2">
                   <div class="text-caption font-weight-black text-indigo-darken-3 d-flex align-center ga-1">
                     <v-icon color="indigo" size="x-small">mdi-chart-bell-curve-cumulative</v-icon>
-                    <span>Pitch Contour & Intonation Chart (F0)</span>
+                    <span>Learner Pitch Contour (F0)</span>
                   </div>
-                  <v-chip size="x-small" color="indigo" variant="tonal" class="font-weight-black">
-                    Intonation Match {{ results.ipa_analysis.pitch_analysis.pitch_accuracy }}%
-                  </v-chip>
                 </div>
                 <div class="d-flex align-center justify-space-between text-caption text-grey mb-1" style="font-size: 10px;">
-                  <span><v-icon size="x-small" color="primary">mdi-minus</v-icon> Native Speaker</span>
                   <span><v-icon size="x-small" color="amber-darken-3">mdi-minus</v-icon> Learner Voice</span>
                 </div>
                 <!-- SVG Pitch Chart -->
@@ -629,10 +700,6 @@
                       v-if="pt.student_f0"
                       class="bg-amber-darken-3 rounded-circle"
                       :style="{ height: `${Math.min(48, Math.max(6, (pt.student_f0 - 70) / 4))}px`, width: '4px' }"
-                    ></div>
-                    <div
-                      class="bg-primary rounded-circle mt-1"
-                      :style="{ height: `${Math.min(48, Math.max(6, (pt.native_f0 - 70) / 4))}px`, width: '3px', opacity: 0.6 }"
                     ></div>
                   </div>
                 </div>
@@ -684,7 +751,7 @@
                     <span>{{ w_ipa.note }}</span>
                   </div>
 
-                  <!-- Button Xem Khẩu Hình 2D/3D -->
+                  <!-- 2D/3D Articulation Guide Button -->
                   <v-btn
                     density="compact"
                     size="x-small"
@@ -709,7 +776,7 @@
                 </v-icon>
                 Grammar & Vocabulary Visual Fixes
               </div>
-              <template v-if="validGrammarFixes.length > 0">
+              <template v-if="validGrammarFixes.length">
                 <div v-for="(fix, idx) in validGrammarFixes" :key="idx" class="mb-2 pa-3 bg-white rounded-lg border">
                   <!-- Type Badge -->
                   <div class="d-flex align-center ga-2 mb-2">
@@ -759,7 +826,7 @@
                 <v-icon size="small" color="primary" class="mr-1">mdi-chart-bar</v-icon>
                 Detailed Skill Scores:
               </div>
-              
+
               <v-row class="ma-0 bg-grey-lighten-5 rounded-lg border pa-2 align-center justify-space-between" no-gutters>
                 <v-col
                   v-for="item in scoreCriteria"
@@ -806,8 +873,8 @@
               </v-row>
             </div>
 
-            <!-- 6. NHẬN XÉT CHI TIẾT -->
-            <div>
+            <!-- 6. DETAILED PEDAGOGICAL EVALUATION -->
+            <div class="mb-4">
               <div class="text-caption font-weight-bold text-grey-darken-1 mb-2">
                 <v-icon size="small" color="primary" class="mr-1">mdi-account-school-outline</v-icon>
                 Detailed Pedagogical Evaluation:
@@ -821,7 +888,7 @@
                       <div class="text-caption text-grey-darken-3">{{ results.ai_analysis.pedagogical_feedback.fluency }}</div>
                     </div>
                   </div>
-                  
+
                   <div class="d-flex align-start ga-2 mb-2">
                     <v-icon size="small" color="purple" class="mt-1">mdi-book-alphabet</v-icon>
                     <div>
@@ -829,7 +896,7 @@
                       <div class="text-caption text-grey-darken-3">{{ results.ai_analysis.pedagogical_feedback.vocabulary }}</div>
                     </div>
                   </div>
-                  
+
                   <div class="d-flex align-start ga-2 mb-2">
                     <v-icon size="small" color="orange" class="mt-1">mdi-lead-pencil</v-icon>
                     <div>
@@ -837,7 +904,7 @@
                       <div class="text-caption text-grey-darken-3">{{ results.ai_analysis.pedagogical_feedback.grammar }}</div>
                     </div>
                   </div>
-                  
+
                   <div class="d-flex align-start ga-2 mb-2">
                     <v-icon size="small" color="teal" class="mt-1">mdi-microphone-outline</v-icon>
                     <div>
@@ -845,7 +912,7 @@
                       <div class="text-caption text-grey-darken-3">{{ results.ai_analysis.pedagogical_feedback.pronunciation }}</div>
                     </div>
                   </div>
-                  
+
                   <div class="d-flex align-start ga-2 mb-2">
                     <v-icon size="small" color="indigo" class="mt-1">mdi-forum-outline</v-icon>
                     <div>
@@ -853,9 +920,9 @@
                       <div class="text-caption text-grey-darken-3">{{ results.ai_analysis.pedagogical_feedback.communication }}</div>
                     </div>
                   </div>
-                  
+
                   <v-divider class="my-2" />
-                  
+
                   <div class="d-flex align-start ga-2 text-amber-darken-4">
                     <v-icon size="small" color="amber-darken-3" class="mt-1">mdi-lightbulb-on</v-icon>
                     <div>
@@ -870,9 +937,29 @@
               </v-card>
             </div>
           </div>
+
+          <!-- Step 3 Bottom Action Bar -->
+          <div class="d-flex align-center justify-center flex-wrap ga-3 pt-2 border-t">
+            <button
+              type="button"
+              class="kids-btn-pill kids-btn-green kids-btn-lg font-weight-black"
+              @click="tryAgain"
+            >
+              <v-icon size="small">mdi-refresh</v-icon>
+              <span>Try Again</span>
+            </button>
+            <button
+              type="button"
+              class="kids-btn-pill kids-btn-white kids-btn-lg font-weight-black"
+              @click="currentStep = 1"
+            >
+              <v-icon size="small">mdi-format-list-bulleted</v-icon>
+              <span>Choose Another</span>
+            </button>
+          </div>
         </v-card>
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <!-- MODAL SƠ ĐỒ HƯỚNG DẪN KHẨU HÌNH RĂNG / LƯỠI / MÔI 2D/3D -->
     <v-dialog v-model="showArticulationModal" max-width="500">
@@ -1063,6 +1150,7 @@ const props = defineProps({
 const emit = defineEmits(['add-history', 'history-updated'])
 
 // State
+const currentStep = ref(1)
 const topic = ref('')
 const practiceMode = ref('speaking') // 'speaking' | 'reading'
 const selectedGrade = ref('primary')
@@ -1119,6 +1207,12 @@ watch(topic, (newVal, oldVal) => {
 watch(practiceMode, () => {
   if (results.value) {
     resetCurrentSession()
+  }
+})
+
+watch(results, (val) => {
+  if (val) {
+    currentStep.value = 3
   }
 })
 
@@ -1353,6 +1447,11 @@ const resetCurrentSession = () => {
   } catch (e) {}
 }
 
+const tryAgain = () => {
+  resetCurrentSession()
+  currentStep.value = 2
+}
+
 const formatTime = (secs) => {
   const roundedSecs = Math.floor(secs || 0)
   const m = Math.floor(roundedSecs / 60)
@@ -1490,15 +1589,5 @@ onUnmounted(() => {
 
 .whitespace-pre-line {
   white-space: pre-line;
-}
-
-@media (min-width: 960px) {
-  .sticky-left-col {
-    position: sticky;
-    top: 72px;
-    align-self: flex-start;
-    max-height: calc(100vh - 88px);
-    overflow-y: auto;
-  }
 }
 </style>
