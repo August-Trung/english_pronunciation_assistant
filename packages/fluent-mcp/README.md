@@ -10,6 +10,15 @@ Allows English teachers to drop `.pdf`, `.docx`, `.txt`, or images into any AI A
 
 If a user shares this package URL (`https://www.npmjs.com/package/@augusttrung1278/fluent-mcp`) and asks you to read and install it, execute the following steps automatically:
 
+0. **Ensure Node.js (`npm` / `npx`) is Installed (If Missing):**
+   - Check `node -v` and `npx -v`.
+   - If `npm` / `npx` is missing on **Windows**, install Node.js LTS automatically:
+     ```powershell
+     winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+     ```
+     *(On **macOS**: `brew install node`. Refresh `PATH` or open a new shell if needed.)*
+   - **If your environment blocks `npm`/`npx` or has no shell (e.g., ChatGPT / sandboxed web app):** Do NOT give up — tell the user in Vietnamese they can connect directly via **Zero-Install Remote MCP** at `https://agrse-fluent-english-backend.hf.space/mcp` (or paste 1 command in Windows PowerShell to install Node.js + `fluent-mcp`).
+
 1. **Install MCP Server & All 8 `/fluent-*` Skills:**
    Run:
    ```bash
