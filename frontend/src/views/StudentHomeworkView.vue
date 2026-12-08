@@ -984,7 +984,7 @@ import {
   STUDENT_HOMEWORK_TOUR_STEPS
 } from '@/utils/tours.js'
 
-const emit = defineEmits(['mission-focus'])
+const emit = defineEmits(['mission-focus', 'history-updated'])
 const isInitialLoading = ref(true)
 const selectedAssessment = ref(null)
 const activeAssignmentId = ref(null)
@@ -1254,6 +1254,7 @@ const submitWorksheet = async (asg) => {
     asg.answers_json = JSON.stringify(data.grading_result)
     asg.transcribed_text = `Worksheet completed: ${data.grading_result?.earned_points}/${data.grading_result?.total_points} correct`
     showToast(`Worksheet submitted successfully! Your score: ${data.score}/10`, 'success')
+    emit('history-updated')
   } catch (e) {
     showToast(e.message || 'Error submitting worksheet.', 'error')
   } finally {
@@ -1550,6 +1551,7 @@ const uploadSubmission = async (asg) => {
     notify('Submission successful. Your recording and AI assessment have been saved.', 'success')
     URL.revokeObjectURL(draft.url)
     delete drafts.value[asg.assignment_id]
+    emit('history-updated')
     await fetchStudentAssignments()
   } catch (error) {
     notify('Submission error: ' + error.message, 'error', 'mdi-alert-circle')

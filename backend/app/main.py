@@ -2243,13 +2243,19 @@ def get_teacher_quota_info(cursor, teacher_id: int) -> Optional[dict]:
     }
 
 def calculate_user_streak(user_id: int, cursor) -> int:
-    """Calculate the consecutive day learning streak for a user from their practice history."""
+    """Calculate the consecutive day learning streak for a user from practice history and homework submissions."""
     try:
         cursor.execute('''
-            SELECT DISTINCT date FROM history 
-            WHERE user_id = ? AND (IsXoa IS NULL OR IsXoa = 0)
-            ORDER BY date DESC
-        ''', (user_id,))
+            SELECT DISTINCT activity_date FROM (
+                SELECT date AS activity_date FROM history
+                WHERE user_id = ? AND COALESCE(IsXoa, 0) = 0 AND date IS NOT NULL AND date != ''
+                UNION
+                SELECT date(datetime(submitted_at, '+7 hours')) AS activity_date FROM submissions
+                WHERE student_id = ? AND COALESCE(IsXoa, 0) = 0 AND submitted_at IS NOT NULL
+            )
+            WHERE activity_date IS NOT NULL
+            ORDER BY activity_date DESC
+        ''', (user_id, user_id))
         dates = [r[0] for r in cursor.fetchall() if r[0]]
         if not dates:
             return 0
@@ -4404,13 +4410,16 @@ def submit_worksheet_assignment(req: SubmitWorksheetRequest):
         """, (assignment_id, req.student_id, req.student_name, tenant_id, transcribed_text, score, evaluation_json_str, answers_json_str))
         conn.commit()
         sub_id = cursor.lastrowid
+        streak_val = calculate_user_streak(req.student_id, cursor)
         conn.close()
         export_db_to_json()
         return {
             "status": "success",
             "submission_id": sub_id,
             "score": score,
-            "grading_result": grading_result
+            "grading_result": grading_result,
+            "streak": streak_val,
+            "streak_count": streak_val,
         }
     except HTTPException:
         raise
