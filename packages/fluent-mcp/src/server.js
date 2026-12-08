@@ -12,7 +12,46 @@ function ok(data) {
 }
 
 export function createFluentMcpServer() {
-  const server = new McpServer({ name: 'fluent-mcp', version: '1.0.0' })
+  const server = new McpServer({ name: 'fluent-mcp', version: '1.0.1' })
+
+  server.tool(
+    'fluent_help',
+    'Show the complete guide for all FLUENT MCP tools, when to use each, how to combine them, and sample teacher prompts.',
+    {},
+    async () =>
+      ok({
+        total_tools: 12,
+        workflows: {
+          listening_from_pdf_or_word: [
+            '1. fluent_whoami (or fluent_login)',
+            '2. fluent_extract_document(file_path)',
+            '3. fluent_list_classes()',
+            '4. fluent_get_worksheet_schema(exercise_types)',
+            '5. fluent_validate_worksheet(worksheet_json)',
+            '6. fluent_create_assignment(...)',
+          ],
+          picture_or_illustrated_task: [
+            '1. Generate/read image -> fluent_upload_image(file_path | image_base64)',
+            '2. fluent_create_assignment(assignment_type="picture" | "worksheet", image_url=...)',
+          ],
+          vocab_flashcards: [
+            '1. fluent_extract_document(file_path)',
+            '2. fluent_create_flashcard_deck(title, topic, cards, difficulty)',
+          ],
+          progress_and_reminder: [
+            '1. fluent_list_classes()',
+            '2. fluent_get_class_gradebook(class_id)',
+            '3. fluent_post_announcement(class_id, title, content)',
+          ],
+        },
+        sample_prompts: [
+          'Tạo bài tập nghe gồm 5 câu listen_and_circle từ file PDF tôi vừa gửi và đăng lên lớp 4A.',
+          'Đọc file Word bài học này, vẽ thêm 1 ảnh minh họa rồi tạo bài tập tả tranh cho lớp 3B.',
+          'Trích xuất từ vựng trong file này thành bộ Flashcard kèm IPA và nghĩa tiếng Việt.',
+          'Kiểm tra bảng điểm lớp 4A xem bạn nào chưa nộp bài và đăng thông báo nhắc lớp.',
+        ],
+      })
+  )
 
   server.tool('fluent_whoami', 'Check FLUENT backend URL and educator session.', {}, async () => ok(await client.whoami()))
 
