@@ -284,16 +284,6 @@ def transcribe_audio(audio_path):
     
     groq_keys = get_groq_api_keys()
     if groq_keys:
-        if target_questions:
-            q_instructions = (
-                f"- Target model question patterns: {json.dumps(target_questions)}.\n"
-                "     * If a single general question like 'What do you do?' is specified, NATURALLY contextualize it with realistic time phrases matching the target action (e.g. 'What do you do in the morning? -> I make my bed.', 'What do you do after school? -> I feed the dog.', 'What do you do at the weekend? -> I clean up my bedroom.', 'What do you do after dinner? -> I wash the dishes.') so pupils learn realistic, authentic communication.\n"
-                "     * If multiple questions are specified, distribute them across exercises.\n"
-                "     * Provide the correct complete answer sentence matching the subject pronoun."
-            )
-        else:
-            q_instructions = "- For 'answer_the_question' exercise, generate a natural communicative question matching the vocabulary theme (e.g. 'What do you do after school?')."
-        
         for key in groq_keys:
             try:
                 print(f"Transcribing via Groq API (key ...{key[-6:]})...")

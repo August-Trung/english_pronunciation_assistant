@@ -13,4 +13,5 @@
 
 ## Deployment Architecture
 - **Frontend (`frontend/dist/`)**: Deployed exclusively to **123host** web hosting (`fluent.augusttrung.com`). Never deploy frontend files to HuggingFace.
-- **Backend (`backend/app/`)**: Deployed to **HuggingFace Space** (`aorse-fluent-english-backend.hf.space`).
+- **Backend (`backend/app/`)**: Deployed to **HuggingFace Space** (`agrse-fluent-english-backend.hf.space`).
+  - **MANDATORY PRE-DEPLOY SNAPSHOT:** Before every `git push` to HuggingFace Space, ALWAYS snapshot the live database first (`python scratch/deploy_backend_hf.py` or `/api/admin/raw-backup-download` into `persistent_db_backup.json` & `app/persistent_db_backup.json`) so container rebuilds never revert to an old backup!
