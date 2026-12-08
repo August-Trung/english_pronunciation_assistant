@@ -244,8 +244,11 @@
                 >
                   <div class="d-flex align-center ga-2 overflow-hidden">
                     <span class="hw-q-num font-weight-black text-caption">#{{ exIdx + 1 }}</span>
-                    <span class="text-caption font-weight-bold text-truncate d-none d-md-inline">
-                      {{ exerciseFormatLabel(ex.type) }}
+                    <span
+                      class="text-caption font-weight-bold text-truncate d-none d-md-inline"
+                      :title="ex.question_text || ex.instruction || exerciseFormatLabel(ex.type)"
+                    >
+                      {{ ex.question_text || ex.instruction || exerciseFormatLabel(ex.type) }}
                     </span>
                   </div>
                   <v-icon
