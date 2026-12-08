@@ -53,6 +53,7 @@
 
     <!-- Main Workspace for logged in students -->
     <div v-else class="kids-studio-root">
+      <div class="kids-bg-layer" :class="{ 'is-ready': isKidsBgReady }" aria-hidden="true" />
       <!-- Minimal Kids Top Bar -->
       <v-app-bar color="white" flat border class="px-2 px-md-4">
         <div class="d-flex align-center w-100">
@@ -569,9 +570,18 @@ const handleAdminLogin = async () => {
 const backendUrl = ref(import.meta.env.VITE_BACKEND_URL || 'https://agrse-fluent-english-backend.hf.space')
 const isTestingConnection = ref(false)
 const connectionStatus = ref(null)
+const isKidsBgReady = ref(false)
 
 // Lifecycle - Load persistent device session & handle OAuth redirects
 onMounted(async () => {
+  // Preload and decode kids studio background before fading in to avoid progressive paint flicker
+  const bgImg = new Image()
+  bgImg.src = '/assets/kids/student-bg.webp'
+  const markBgReady = () => { isKidsBgReady.value = true }
+  bgImg.decode?.().then(markBgReady).catch(() => {
+    if (bgImg.complete) markBgReady()
+    else bgImg.onload = markBgReady
+  })
   await router.isReady()
   const storedUrl = localStorage.getItem('speak_backend_url')
   if (storedUrl && storedUrl.startsWith('http') && !storedUrl.includes('august-trung-english-pronunciation-assistant')) {
