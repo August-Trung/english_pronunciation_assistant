@@ -741,7 +741,12 @@
         </v-card>
       </v-dialog>
 
-      <div v-if="!filteredAssignments.length" class="text-center pa-8 bg-white kids-card mb-3">
+      <div v-if="isInitialLoading" class="text-center pa-8 bg-white kids-card mb-3">
+        <v-progress-circular indeterminate color="primary" size="40" class="mb-3" />
+        <div class="text-subtitle-2 font-weight-black text-grey-darken-2">Loading your missions...</div>
+      </div>
+
+      <div v-else-if="!filteredAssignments.length" class="text-center pa-8 bg-white kids-card mb-3">
         <template v-if="enrolledClasses.length">
           <img src="/assets/kids/icon-homework-duo.svg" alt="Homework" style="width: 54px; height: 54px;" class="kids-floating mb-2" />
           <div class="text-h6 font-weight-black text-indigo-darken-2 mt-2">
@@ -980,6 +985,7 @@ import {
 } from '@/utils/tours.js'
 
 const emit = defineEmits(['mission-focus'])
+const isInitialLoading = ref(true)
 const selectedAssessment = ref(null)
 const activeAssignmentId = ref(null)
 const activeQuestionIdx = ref(0)
@@ -1563,9 +1569,13 @@ onBeforeUnmount(() => {
 })
 
 onMounted(async () => {
-  await fetchEnrolledClasses()
-  await fetchStudentAssignments()
-  await handleUrlJoinCode()
+  try {
+    await fetchEnrolledClasses()
+    await fetchStudentAssignments()
+    await handleUrlJoinCode()
+  } finally {
+    isInitialLoading.value = false
+  }
 })
 </script>
 
