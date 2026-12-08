@@ -270,9 +270,9 @@
             </div>
 
             <!-- Right Scrollable Assignment Content -->
-            <div class="flex-grow-1 overflow-y-auto pa-3 pa-md-6" style="background: #F4F7FB;">
-              <div style="max-width: 860px; margin: 0 auto;">
-                <v-card class="pa-4 pa-md-5 kids-card">
+            <div class="flex-grow-1 overflow-y-auto pa-3 pa-md-5" style="background: #F4F7FB;">
+              <div class="w-100">
+                <v-card class="pa-4 pa-md-5 kids-card w-100">
                   <template v-for="asg in [activeAssignment]" :key="asg.assignment_id">
 
         <!-- Format Branch 1: Picture Speaking Challenge -->
@@ -402,9 +402,8 @@
               v-for="(ex, exIdx) in parseExercises(asg.content_json)"
               :id="'hw-question-' + exIdx"
               :key="ex.id || exIdx"
-              class="pa-3 rounded border bg-white"
+              class="pa-3 rounded border bg-white hw-question-card"
               :class="{ 'border-primary': activeQuestionIdx === exIdx }"
-              @mouseenter="activeQuestionIdx = exIdx"
             >
               <div class="d-flex align-center justify-space-between mb-2">
                 <div class="d-flex align-center ga-1">
@@ -1025,7 +1024,7 @@ const closeMission = () => {
 const scrollToQuestion = (idx) => {
   activeQuestionIdx.value = idx
   const el = document.getElementById(`hw-question-${idx}`)
-  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const props = defineProps({
@@ -1585,5 +1584,9 @@ onMounted(async () => {
 .hw-q-num {
   min-width: 28px;
   color: #1E293B;
+}
+
+.hw-question-card {
+  scroll-margin-top: 16px;
 }
 </style>
