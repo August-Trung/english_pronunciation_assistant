@@ -232,6 +232,7 @@
               @update-settings="updateSettings"
               @open-achievements="showAchievements = true"
               @open-weak-words="showWeakWords = true"
+              @mission-focus="isDoingHomework = $event"
             />
           </router-view>
         </v-container>
@@ -407,8 +408,9 @@
             </div>
           </v-card>
         </v-dialog>
-        <!-- Floating Groq-Powered AI Agent Copilot -->
+        <!-- Floating Groq-Powered AI Agent Copilot (hidden during focused homework) -->
         <AIAgentWidget
+          v-if="!isDoingHomework"
           :backend-url="backendUrl"
           :user-role="userRole"
           :user-id="currentUserId"
@@ -571,6 +573,7 @@ const backendUrl = ref(import.meta.env.VITE_BACKEND_URL || 'https://agrse-fluent
 const isTestingConnection = ref(false)
 const connectionStatus = ref(null)
 const isKidsBgReady = ref(false)
+const isDoingHomework = ref(false)
 
 // Lifecycle - Load persistent device session & handle OAuth redirects
 onMounted(async () => {

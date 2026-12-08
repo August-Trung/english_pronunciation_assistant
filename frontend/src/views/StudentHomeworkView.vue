@@ -947,7 +947,7 @@ import WorksheetImage from '../components/WorksheetImage.vue'
 import WorksheetImageCredits from '../components/WorksheetImageCredits.vue'
 import { optionImage, worksheetImageChoices } from '@/utils/worksheetImages.js'
 import { exerciseCategory, isPassageReadingTask, worksheetQuestionCount, spaceSpellingWords, balanceLegacyChoices } from '@/utils/worksheetPresentation.js'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import AssessmentDialog from '@/components/AssessmentDialog.vue'
 import SubmissionEvaluation from '@/components/SubmissionEvaluation.vue'
 import { isMyHanhSite, isElementaryGrade, mediaUrl } from '@/utils/siteProfile.js'
@@ -958,6 +958,7 @@ import {
   STUDENT_HOMEWORK_TOUR_STEPS
 } from '@/utils/tours.js'
 
+const emit = defineEmits(['mission-focus'])
 const selectedAssessment = ref(null)
 const activeAssignmentId = ref(null)
 const activeQuestionIdx = ref(0)
@@ -967,6 +968,10 @@ const isFocusDialogOpen = computed({
   set: (val) => {
     if (!val) activeAssignmentId.value = null
   },
+})
+
+watch(isFocusDialogOpen, (open) => {
+  emit('mission-focus', open)
 })
 
 const activeAssignment = computed(() =>
@@ -1525,6 +1530,7 @@ const uploadSubmission = async (asg) => {
 }
 
 onBeforeUnmount(() => {
+  emit('mission-focus', false)
   disposed = true
   clearInterval(timerInterval)
   if (mediaRecorder) {
