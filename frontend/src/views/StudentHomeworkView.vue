@@ -126,10 +126,21 @@
 
     <!-- Assignments List -->
     <div id="tour-student-hw-list" class="d-flex flex-column ga-3">
+      <div v-if="activeAssignmentId !== null" class="mb-1">
+        <button
+          type="button"
+          class="kids-btn-pill kids-btn-white kids-btn-sm font-weight-black"
+          @click="activeAssignmentId = null"
+        >
+          <v-icon size="small">mdi-arrow-left</v-icon>
+          <span>Back to All Missions</span>
+        </button>
+      </div>
+
       <v-card
-        v-for="asg in filteredAssignments"
+        v-for="asg in visibleAssignments"
         :key="asg.assignment_id"
-        class="pa-4 pa-md-5 mb-4 kids-card kids-card-interactive"
+        class="pa-4 pa-md-5 mb-2 kids-card kids-card-interactive"
       >
         <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
           <div>
@@ -140,28 +151,48 @@
               </v-chip>
               <v-chip
                 size="x-small"
-                :color="asg.assignment_type === 'picture' ? 'purple-darken-2' : 'teal-darken-2'"
+                :color="asg.assignment_type === 'picture' ? 'purple-darken-2' : asg.assignment_type === 'worksheet' ? 'teal-darken-2' : 'primary'"
                 variant="tonal"
                 class="font-weight-bold"
-                :prepend-icon="asg.assignment_type === 'picture' ? 'mdi-image-filter-frames' : 'mdi-waveform'"
+                :prepend-icon="asg.assignment_type === 'picture' ? 'mdi-image-filter-frames' : asg.assignment_type === 'worksheet' ? 'mdi-clipboard-check-outline' : 'mdi-waveform'"
               >
-                {{ asg.assignment_type === 'picture' ? 'Describe Picture' : 'Sentence Reading' }}
+                {{ asg.assignment_type === 'picture' ? 'Describe Picture' : asg.assignment_type === 'worksheet' ? 'Dynamic Worksheet' : 'Sentence Reading' }}
               </v-chip>
             </div>
-            <div class="text-caption text-grey">Due Date: {{ asg.due_date || 'No Deadline' }}</div>
+            <div class="text-caption text-grey">
+              Due Date: {{ asg.due_date || 'No Deadline' }}
+              <span v-if="asg.assignment_type === 'worksheet'" class="ml-2 font-weight-bold text-teal-darken-2">
+                · {{ parseExercises(asg.content_json).length }} Questions
+              </span>
+            </div>
           </div>
 
-          <v-chip
-            @click="asg.is_submitted && (selectedAssessment = asg)"
-            :color="getDeadlineStatus(asg).color"
-            :variant="getDeadlineStatus(asg).status === 'due_soon' ? 'flat' : 'tonal'"
-            size="small"
-            class="font-weight-black"
-            :prepend-icon="getDeadlineStatus(asg).icon"
-          >
-            {{ getDeadlineStatus(asg).label }}
-          </v-chip>
+          <div class="d-flex align-center ga-2">
+            <v-chip
+              @click="asg.is_submitted && (selectedAssessment = asg)"
+              :color="getDeadlineStatus(asg).color"
+              :variant="getDeadlineStatus(asg).status === 'due_soon' ? 'flat' : 'tonal'"
+              size="small"
+              class="font-weight-black"
+              :prepend-icon="getDeadlineStatus(asg).icon"
+            >
+              {{ getDeadlineStatus(asg).label }}
+            </v-chip>
+
+            <button
+              v-if="activeAssignmentId !== asg.assignment_id"
+              type="button"
+              class="kids-btn-pill kids-btn-sm font-weight-black"
+              :class="asg.is_submitted ? 'kids-btn-blue' : 'kids-btn-green'"
+              @click="activeAssignmentId = asg.assignment_id"
+            >
+              <span>{{ asg.is_submitted ? 'View Result' : 'Start Mission' }}</span>
+              <v-icon size="small">mdi-arrow-right</v-icon>
+            </button>
+          </div>
         </div>
+
+        <template v-if="activeAssignmentId === asg.assignment_id">
 
         <!-- Format Branch 1: Picture Speaking Challenge -->
         <div v-if="asg.assignment_type === 'picture'" class="mb-3">
@@ -273,7 +304,7 @@
                 <div v-if="detail.option_images" class="d-flex flex-wrap ga-2 my-2"><div v-for="(image, option) in detail.option_images" :key="option" style="width: 140px"><WorksheetImage :image="image" :backend-url="props.backendUrl" :alt="option" /><span class="text-caption">{{ option }}</span></div></div>
                 <p v-if="detail.passage_text" class="text-body-2 mb-2">{{ detail.passage_text }}</p>
                 <div v-if="detail.question_text" class="text-caption font-weight-bold text-grey-darken-4 mb-1">
-                  {{ detail.question_text }}
+                  {{ spaceSpellingWords(detail).question_text }}
                 </div>
                 <div class="text-caption mt-1 d-flex flex-column ga-0.5">
                   <div>Your Answer: <strong :class="detail.is_correct ? 'text-success' : 'text-error'">{{ formatStudentAnswer(detail.student_answer) }}</strong></div>
@@ -329,7 +360,7 @@
               <WorksheetReadingClue v-if="ex.passage_text && !isPassageReadingTask(ex)" :key="`${asg.assignment_id}-${ex.id}`" :passage="ex.passage_text" :visual="ex.visual_clue || ''" />
               <!-- Question context / prompt text -->
               <div v-if="ex.question_text" class="text-subtitle-2 font-weight-bold text-grey-darken-4 mb-2">
-                {{ ex.question_text }}
+                {{ spaceSpellingWords(ex).question_text }}
               </div>
 
               <div v-if="ex.type === 'write_the_missing_word' && ex.hint" class="text-body-2 text-grey-darken-2 mb-2">Hint: {{ ex.hint }}</div>
@@ -597,6 +628,7 @@
           </div>
         </div>
         </template>
+        </template>
       </v-card>
 
       <div v-if="!filteredAssignments.length" class="text-center pa-8 bg-white kids-card mb-3">
@@ -825,7 +857,7 @@ import WorksheetTrueFalse from '../components/WorksheetTrueFalse.vue'
 import WorksheetImage from '../components/WorksheetImage.vue'
 import WorksheetImageCredits from '../components/WorksheetImageCredits.vue'
 import { optionImage, worksheetImageChoices } from '@/utils/worksheetImages.js'
-import { exerciseCategory, isPassageReadingTask, worksheetQuestionCount } from '@/utils/worksheetPresentation.js'
+import { exerciseCategory, isPassageReadingTask, worksheetQuestionCount, spaceSpellingWords, balanceLegacyChoices } from '@/utils/worksheetPresentation.js'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import AssessmentDialog from '@/components/AssessmentDialog.vue'
 import SubmissionEvaluation from '@/components/SubmissionEvaluation.vue'
@@ -838,6 +870,7 @@ import {
 } from '@/utils/tours.js'
 
 const selectedAssessment = ref(null)
+const activeAssignmentId = ref(null)
 
 const props = defineProps({
   backendUrl: String,
@@ -867,7 +900,7 @@ const parseExercises = (contentJson) => {
   if (!contentJson) return []
   try {
     const parsed = typeof contentJson === 'string' ? JSON.parse(contentJson) : contentJson
-    return Array.isArray(parsed) ? parsed : (parsed.exercises || [])
+    return balanceLegacyChoices(Array.isArray(parsed) ? parsed : (parsed.exercises || []))
   } catch (e) {
     return []
   }
@@ -1089,6 +1122,11 @@ const selectedClassFilter = ref('all')
 const filteredAssignments = computed(() => {
   if (selectedClassFilter.value === 'all') return assignments.value
   return assignments.value.filter(a => a.class_id === selectedClassFilter.value)
+})
+
+const visibleAssignments = computed(() => {
+  if (activeAssignmentId.value === null) return filteredAssignments.value
+  return filteredAssignments.value.filter(a => a.assignment_id === activeAssignmentId.value)
 })
 
 const getAssignmentsCountForClass = (classId) => {
