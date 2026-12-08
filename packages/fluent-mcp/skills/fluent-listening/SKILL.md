@@ -5,6 +5,8 @@ description: Create primary-school listening exercises (listen_and_circle, liste
 
 # FLUENT Listening Exercise Builder
 
+**Teacher-Friendly UX Rule:** Never show raw `class_id` (e.g., `ID: 69`) or snake_case type names (`listen_and_circle`, `listen_and_tick_or_cross`) to the teacher. Show friendly class names (`Lớp 4A (1 học sinh)`) and natural Vietnamese exercise labels (**Nghe và khoanh tròn đáp án**, **Nghe và đánh dấu tích**, **Nghe và chọn Đúng/Sai**, **Nghe và nối cặp**, **Nghe và đánh số thứ tự**).
+
 Follow this workflow (use native `fluent_*` MCP tools, or `npx -y @augusttrung1278/fluent-mcp@latest call <tool> '<json>'` if MCP hasn't reloaded yet):
 
 1. If a `.pdf`, `.docx`, `.txt`, or `.md` file is attached or referenced, call `fluent_extract_document(file_path)`.
