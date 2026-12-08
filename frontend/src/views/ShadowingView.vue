@@ -40,488 +40,462 @@
             variant="flat"
             class="kids-btn-3d kids-btn-white"
             size="small"
-            title="Hướng dẫn Shadowing Studio"
+            title="Shadowing Studio Tour"
             @click="replayShadowingTour"
           />
         </div>
       </div>
     </v-card>
 
-    <!-- Main 2-Column Responsive Workspace -->
-    <v-row class="ma-0 ga-3">
-      <!-- ============================================== -->
-      <!-- LEFT COLUMN: Practice & Recording Studio (Col 7 / 8) -->
-      <!-- ============================================== -->
-      <v-col cols="12" md="7" lg="8" class="pa-0">
-        <!-- Active Sample Sentence Box (Photo 1 & 2 Buttery Yellow Question Box) -->
-        <div class="kids-question-box text-center mb-4">
-          <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
-            <div class="kids-question-header-pill">
-              <v-icon size="small">mdi-headphones</v-icon>
-              <span>MODEL SHADOWING SENTENCE</span>
+    <!-- Centered Single-Column Studio Flow -->
+    <div class="d-flex flex-column ga-4" style="max-width: 840px; margin: 0 auto;">
+      <!-- 1. Active Model Shadowing Sentence Box -->
+      <div class="kids-question-box text-center">
+        <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
+          <div class="kids-question-header-pill">
+            <v-icon size="small">mdi-headphones</v-icon>
+            <span>MODEL SHADOWING SENTENCE</span>
+          </div>
+          <span class="kids-badge-bubble badge-yellow">
+            ⭐ {{ selectedLevel }}
+          </span>
+        </div>
+
+        <div class="text-h4 text-sm-h3 font-weight-black text-indigo-darken-4 my-3 px-2" style="line-height: 1.35; letter-spacing: -0.3px;">
+          "{{ currentSentence.text }}"
+        </div>
+
+        <div class="d-flex flex-column align-center ga-1 mb-4">
+          <span class="text-subtitle-1 text-primary-darken-2 font-weight-black font-italic">
+            /{{ currentSentence.ipa }}/
+          </span>
+          <span class="kids-pill-badge kids-pill-mint mt-1">
+            <v-icon size="x-small">mdi-translate</v-icon>
+            <span>{{ currentSentence.meaning }}</span>
+          </span>
+        </div>
+
+        <!-- Audio Accent & Playback Candy Pill Controls -->
+        <div class="d-flex align-center justify-center ga-3 flex-wrap pt-3 border-t">
+          <v-chip-group v-model="ttsAccent" mandatory density="compact" color="primary" class="mr-2">
+            <v-chip value="en-GB" size="small" class="font-weight-black" variant="tonal">🇬🇧 UK Accent</v-chip>
+            <v-chip value="en-US" size="small" class="font-weight-black" variant="tonal">🇺🇸 US Accent</v-chip>
+          </v-chip-group>
+
+          <button
+            id="tour-shadowing-sample-btn"
+            class="kids-btn-pill kids-btn-blue px-5 py-2 text-body-1 font-weight-black"
+            @click="playSampleTTS"
+          >
+            <v-icon size="small">mdi-volume-high</v-icon> Listen Sample 🎧
+          </button>
+          <button
+            class="kids-btn-pill kids-btn-purple px-5 py-2 text-body-1 font-weight-black"
+            :disabled="isGeneratingAI"
+            @click="generateAISentence"
+          >
+            <v-icon size="small">mdi-auto-fix</v-icon> New AI Sentence ✨
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Micro Studio Section (Centered Chunky 3D Candy Mic) -->
+      <div class="kids-card pa-5 text-center bg-white">
+        <div class="text-subtitle-1 font-weight-black text-indigo-darken-4 mb-2">
+          {{ isRecording ? '🎙️ Recording Your Voice! Tap the big button when done:' : '🎤 Tap the Big Microphone below and speak aloud:' }}
+        </div>
+
+        <div class="d-flex align-center justify-center my-3">
+          <button
+            id="tour-shadowing-record-btn"
+            class="kids-mic-btn"
+            :class="{ 'is-recording': isRecording }"
+            :disabled="isAnalyzing"
+            @click="isRecording ? stopRecording() : startRecording()"
+          >
+            <v-icon size="42">{{ isRecording ? 'mdi-stop' : 'mdi-microphone' }}</v-icon>
+          </button>
+        </div>
+
+        <div v-if="isRecording" class="text-subtitle-2 text-error font-weight-black mt-2 d-flex align-center justify-center ga-2">
+          <span class="animate-pulse">🔴 Recording: {{ recordingDuration }}s</span>
+          <span class="kids-pill-badge kids-pill-gold">Keep speaking! ⭐</span>
+        </div>
+
+        <div v-if="isAnalyzing" class="text-subtitle-2 text-primary font-weight-black animate-pulse mt-2">
+          🤖 AI Buddy is listening and scoring your intonation...
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <v-card v-if="errorMessage" border flat rounded="lg" class="pa-3 bg-orange-lighten-5 text-center">
+        <v-icon color="warning" size="small" class="mr-1">mdi-alert-circle-outline</v-icon>
+        <span class="text-caption font-weight-bold text-warning-darken-3">{{ errorMessage }}</span>
+      </v-card>
+
+      <!-- 3. Evaluation Feedback & Analysis Results (Directly below Mic Studio) -->
+      <div v-if="result && !isAnalyzing" class="d-flex flex-column ga-3">
+        <!-- TRANSCRIBED SPOKEN TEXT & AUDIO PLAYBACK -->
+        <div class="pa-3 bg-blue-lighten-5 rounded-lg border">
+          <div class="text-body-2 font-weight-bold text-primary mb-2 d-flex align-center ga-1 flex-wrap">
+            <v-icon color="primary" size="small">mdi-message-text-outline</v-icon>
+            <span>Transcribed Spoken Text:</span>
+            <span class="font-weight-black text-primary-darken-2 ml-1">"{{ result.transcribed_text }}"</span>
+          </div>
+
+          <div v-if="audioUrl" class="d-flex align-center ga-2 bg-white pa-2 rounded border mt-2">
+            <v-btn
+              :color="isPlaying ? 'warning' : 'primary'"
+              density="compact"
+              icon
+              size="small"
+              @click="togglePlayAudio"
+            >
+              <v-icon size="small">{{ isPlaying ? 'mdi-pause' : 'mdi-play' }}</v-icon>
+            </v-btn>
+            <div class="text-caption font-weight-bold text-grey-darken-2">
+              {{ isPlaying ? 'Playing audio...' : 'Play back recorded voice' }}
             </div>
-            <span class="kids-badge-bubble badge-yellow">
-              ⭐ {{ selectedLevel }}
-            </span>
-          </div>
-
-          <div class="text-h4 text-sm-h3 font-weight-black text-indigo-darken-4 my-3 px-2" style="line-height: 1.35; letter-spacing: -0.3px;">
-            "{{ currentSentence.text }}"
-          </div>
-
-          <div class="d-flex flex-column align-center ga-1 mb-4">
-            <span class="text-subtitle-1 text-primary-darken-2 font-weight-black font-italic">
-              /{{ currentSentence.ipa }}/
-            </span>
-            <span class="kids-pill-badge kids-pill-mint mt-1">
-              <v-icon size="x-small">mdi-translate</v-icon>
-              <span>{{ currentSentence.meaning }}</span>
-            </span>
-          </div>
-
-          <!-- Audio Accent & Playback Candy Pill Controls (Reference Photo 2) -->
-          <div class="d-flex align-center justify-center ga-3 flex-wrap pt-3 border-t">
-            <v-chip-group v-model="ttsAccent" mandatory density="compact" color="primary" class="mr-2">
-              <v-chip value="en-GB" size="small" class="font-weight-black" variant="tonal">🇬🇧 UK Accent</v-chip>
-              <v-chip value="en-US" size="small" class="font-weight-black" variant="tonal">🇺🇸 US Accent</v-chip>
-            </v-chip-group>
-
-            <button
-              id="tour-shadowing-sample-btn"
-              class="kids-btn-pill kids-btn-blue px-5 py-2 text-body-1 font-weight-black"
-              @click="playSampleTTS"
-            >
-              <v-icon size="small">mdi-volume-high</v-icon> Listen Sample 🎧
-            </button>
-            <button
-              class="kids-btn-pill kids-btn-purple px-5 py-2 text-body-1 font-weight-black"
-              :disabled="isGeneratingAI"
-              @click="generateAISentence"
-            >
-              <v-icon size="small">mdi-auto-fix</v-icon> New AI Sentence ✨
-            </button>
+            <audio ref="audioPlayer" :src="audioUrl" @ended="isPlaying = false" class="d-none" />
           </div>
         </div>
 
-        <!-- Micro Studio Section (Chunky 3D Candy Mic) -->
-        <div class="kids-card pa-5 mb-4 text-center bg-white">
-          <div class="text-subtitle-1 font-weight-black text-indigo-darken-4 mb-2">
-            {{ isRecording ? '🎙️ Recording Your Voice! Tap the big button when done:' : '🎤 Tap the Big Microphone below and speak aloud:' }}
-          </div>
-
-          <div class="d-flex align-center justify-center my-3">
-            <button
-              id="tour-shadowing-record-btn"
-              class="kids-mic-btn"
-              :class="{ 'is-recording': isRecording }"
-              :disabled="isAnalyzing"
-              @click="isRecording ? stopRecording() : startRecording()"
-            >
-              <v-icon size="42">{{ isRecording ? 'mdi-stop' : 'mdi-microphone' }}</v-icon>
-            </button>
-          </div>
-
-          <div v-if="isRecording" class="text-subtitle-2 text-error font-weight-black mt-2 d-flex align-center justify-center ga-2">
-            <span class="animate-pulse">🔴 Recording: {{ recordingDuration }}s</span>
-            <span class="kids-pill-badge kids-pill-gold">Keep speaking! ⭐</span>
-          </div>
-
-          <div v-if="isAnalyzing" class="text-subtitle-2 text-primary font-weight-black animate-pulse mt-2">
-            🤖 AI Buddy is listening and scoring your intonation...
-          </div>
-        </div>
-
-        <!-- Error Alert -->
-        <v-card v-if="errorMessage" border flat rounded="lg" class="pa-3 mb-4 bg-orange-lighten-5 text-center">
-          <v-icon color="warning" size="small" class="mr-1">mdi-alert-circle-outline</v-icon>
-          <span class="text-caption font-weight-bold text-warning-darken-3">{{ errorMessage }}</span>
-        </v-card>
-
-        <!-- Analysis Primary Results (Spoken text & Accuracy & Skills) -->
-        <div v-if="result && !isAnalyzing" class="d-flex flex-column ga-3">
-          <!-- 1. TRANSCRIBED SPOKEN TEXT -->
-          <div class="pa-3 bg-blue-lighten-5 rounded-lg border">
-            <div class="text-body-2 font-weight-bold text-primary mb-2 d-flex align-center ga-1">
-              <v-icon color="primary" size="small">mdi-message-text-outline</v-icon>
-              <span>Transcribed Spoken Text:</span>
-              <span class="font-weight-black text-primary-darken-2 ml-1">"{{ result.transcribed_text }}"</span>
-            </div>
-
-            <!-- AUDIO PLAYER PLAYBACK -->
-            <div v-if="audioUrl" class="d-flex align-center ga-2 bg-white pa-2 rounded border mt-2">
-              <v-btn
-                :color="isPlaying ? 'warning' : 'primary'"
-                density="compact"
-                icon
-                size="small"
-                @click="togglePlayAudio"
-              >
-                <v-icon size="small">{{ isPlaying ? 'mdi-pause' : 'mdi-play' }}</v-icon>
-              </v-btn>
-              <div class="text-caption font-weight-bold text-grey-darken-2">
-                {{ isPlaying ? 'Playing audio...' : 'Play back recorded voice' }}
-              </div>
-              <audio ref="audioPlayer" :src="audioUrl" @ended="isPlaying = false" class="d-none" />
-            </div>
-          </div>
-
-          <!-- 2. OVERVIEW CARD -->
-          <v-card border flat rounded="lg" class="pa-3" :class="result.score >= 6 ? 'bg-teal-lighten-5 border-teal' : 'bg-orange-lighten-5 border-orange'">
-            <div class="d-flex align-center justify-space-between mb-1">
-              <div class="d-flex align-center ga-2">
-                <v-chip :color="result.score >= 6 ? 'teal' : 'orange-darken-3'" font-weight-bold size="small" variant="flat">
-                  <v-icon size="x-small" start>mdi-target</v-icon>
-                  Accuracy {{ result.reading_result ? result.reading_result.accuracy.toFixed(0) : 0 }}%
-                </v-chip>
-                <span class="text-subtitle-2 font-weight-black" :class="result.score >= 8 ? 'text-teal-darken-4' : result.score >= 6 ? 'text-teal-darken-3' : 'text-orange-darken-4'">
-                  {{ result.score >= 8 ? 'Outstanding!' : result.score >= 6 ? 'Great Job!' : 'Needs Practice!' }}
-                </span>
-              </div>
-              <div class="text-h5 font-weight-black" :class="result.score >= 6 ? 'text-teal-darken-4' : 'text-orange-darken-4'">
-                {{ result.score.toFixed(1) }}/10
-              </div>
-            </div>
-            <div class="text-caption font-weight-bold" :class="result.score >= 6 ? 'text-teal-darken-4' : 'text-orange-darken-4'">
-              <v-icon size="x-small" class="mr-1">mdi-information-outline</v-icon>
-              {{ result.score < 5 ? 'Word alignment low. Speak louder and articulate each word clearly!' : (result.ai_analysis?.topic_comment || 'You completed Shadowing intonation practice successfully!') }}
-            </div>
-          </v-card>
-
-          <!-- 3. WORD ALIGNMENT CARD -->
-          <v-card v-if="result.reading_result" border flat rounded="lg" class="pa-3 bg-light-blue-lighten-5 border-blue">
-            <div class="d-flex align-center justify-space-between mb-2">
-              <div class="text-subtitle-2 font-weight-black text-primary d-flex align-center ga-1">
-                <v-icon color="primary" size="small">mdi-bullseye-arrow</v-icon>
-                Model Sentence Word Alignment
-              </div>
-              <v-chip color="primary" font-weight-bold size="small" variant="flat">
-                {{ result.reading_result.spoken_words_count }}/{{ result.reading_result.target_words_count }} words
+        <!-- OVERVIEW CARD -->
+        <v-card border flat rounded="lg" class="pa-3" :class="result.score >= 6 ? 'bg-teal-lighten-5 border-teal' : 'bg-orange-lighten-5 border-orange'">
+          <div class="d-flex align-center justify-space-between mb-1">
+            <div class="d-flex align-center ga-2">
+              <v-chip :color="result.score >= 6 ? 'teal' : 'orange-darken-3'" font-weight-bold size="small" variant="flat">
+                <v-icon size="x-small" start>mdi-target</v-icon>
+                Accuracy {{ result.reading_result?.accuracy?.toFixed(0) ?? 0 }}%
               </v-chip>
-            </div>
-
-            <div class="text-caption text-grey-darken-2 mb-2 font-weight-bold">
-              Word details (Green = Correct, Yellow = Partial, Red = Missing/Incorrect):
-            </div>
-
-            <div class="d-flex flex-wrap ga-1 bg-white pa-2 rounded border">
-              <v-chip
-                v-for="(item, idx) in (result.reading_result.word_analysis || [])"
-                :key="idx"
-                size="small"
-                :color="item.status === 'correct' ? 'success' : item.status === 'partial' ? 'warning' : 'error'"
-                variant="flat"
-                class="font-weight-bold"
-              >
-                <v-icon size="x-small" start>
-                  {{ item.status === 'correct' ? 'mdi-check' : item.status === 'partial' ? 'mdi-alert-circle' : 'mdi-close' }}
-                </v-icon>
-                <span :class="{'text-decoration-line-through': item.status === 'missing'}">
-                  {{ item.word }}
-                </span>
-              </v-chip>
-            </div>
-          </v-card>
-
-          <!-- 6. DETAILED SKILL SCORES TABLE -->
-          <v-card v-if="result.ai_analysis?.scores" border flat rounded="lg" class="pa-3 bg-grey-lighten-5">
-            <div class="text-caption font-weight-bold text-grey-darken-1 mb-2 d-flex align-center ga-1">
-              <v-icon size="x-small" color="grey-darken-2">mdi-chart-box-outline</v-icon>
-              <span>Detailed Skill Scores:</span>
-            </div>
-            <v-row density="compact">
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Pronunciation</div>
-                <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.pronunciation }}/2</div>
-              </v-col>
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Fluency</div>
-                <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.fluency }}/2</div>
-              </v-col>
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Grammar</div>
-                <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.grammar }}/2</div>
-              </v-col>
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Vocabulary</div>
-                <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.vocabulary }}/2</div>
-              </v-col>
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Communication</div>
-                <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.communication }}/2</div>
-              </v-col>
-              <v-col cols="4" sm="2" class="text-center">
-                <div class="text-caption text-grey font-weight-bold">Clarity Rate</div>
-                <div class="text-subtitle-2 font-weight-black text-teal-darken-2">{{ result.ai_analysis.scores.clarity_percent }}%</div>
-              </v-col>
-            </v-row>
-          </v-card>
-        </div>
-      </v-col>
-
-      <!-- ============================================== -->
-      <!-- RIGHT COLUMN: Companion & Analytics (Col 5 / 4) -->
-      <!-- ============================================== -->
-      <v-col cols="12" md="5" lg="4" class="pa-0">
-        <div class="sticky-companion d-flex flex-column ga-3">
-          <!-- Companion Section A: When Result exists, show Intonation & Phonetics & Native Expressions -->
-          <template v-if="result && !isAnalyzing">
-            <!-- IPA PHONETIC EVALUATION -->
-            <v-card v-if="result.ipa_analysis" border flat rounded="lg" class="pa-3 bg-teal-lighten-5 border-teal">
-              <div class="d-flex align-center justify-space-between mb-2">
-                <div class="text-subtitle-2 font-weight-black text-teal-darken-4 d-flex align-center ga-1">
-                  <v-icon color="teal-darken-2" size="small">mdi-bookmark-music-outline</v-icon>
-                  <span>IPA Phonetic Evaluation</span>
-                </div>
-                <v-chip color="teal-darken-3" font-weight-bold size="small" variant="flat">
-                  IPA {{ result.ipa_analysis.ipa_accuracy }}%
-                </v-chip>
-              </div>
-
-              <!-- Full IPA sentence comparison -->
-              <div class="bg-white pa-2 rounded border mb-2 text-caption">
-                <div class="d-flex align-center ga-2 mb-1">
-                  <span class="font-weight-black text-primary">Target:</span>
-                  <span class="font-weight-bold text-teal-darken-4 font-mono">{{ result.ipa_analysis.target_full_ipa }}</span>
-                </div>
-                <div class="d-flex align-center ga-2">
-                  <span class="font-weight-black text-secondary">Spoken:</span>
-                  <span class="font-weight-bold text-indigo-darken-3 font-mono">{{ result.ipa_analysis.spoken_full_ipa }}</span>
-                </div>
-              </div>
-
-              <!-- Pitch Intonation Chart F0 -->
-              <div v-if="result.ipa_analysis.pitch_analysis?.pitch_points?.length" class="bg-white pa-3 rounded border mb-3">
-                <div class="d-flex align-center justify-space-between mb-2">
-                  <div class="text-caption font-weight-black text-indigo-darken-3 d-flex align-center ga-1">
-                    <v-icon color="indigo" size="x-small">mdi-chart-bell-curve-cumulative</v-icon>
-                    <span>Pitch & Intonation Match (F0)</span>
-                  </div>
-                  <v-chip size="x-small" color="indigo" variant="tonal" class="font-weight-black">
-                    {{ result.ipa_analysis.pitch_analysis.pitch_accuracy }}%
-                  </v-chip>
-                </div>
-                <div class="d-flex align-center justify-space-between text-caption text-grey mb-1" style="font-size: 10px;">
-                  <span><v-icon size="x-small" color="primary">mdi-minus</v-icon> Native Speaker</span>
-                  <span><v-icon size="x-small" color="amber-darken-3">mdi-minus</v-icon> Learner Voice</span>
-                </div>
-                <!-- SVG Pitch Chart -->
-                <div class="w-100 bg-grey-lighten-4 rounded pa-2 d-flex align-end justify-space-between" style="height: 60px; position: relative;">
-                  <div
-                    v-for="(pt, p_idx) in result.ipa_analysis.pitch_analysis.pitch_points"
-                    :key="p_idx"
-                    class="d-flex flex-column align-center justify-end h-100"
-                    style="flex: 1;"
-                  >
-                    <div
-                      v-if="pt.student_f0"
-                      class="bg-amber-darken-3 rounded-circle"
-                      :style="{ height: `${Math.min(48, Math.max(6, (pt.student_f0 - 70) / 4))}px`, width: '4px' }"
-                    ></div>
-                    <div
-                      class="bg-primary rounded-circle mt-1"
-                      :style="{ height: `${Math.min(48, Math.max(6, (pt.native_f0 - 70) / 4))}px`, width: '3px', opacity: 0.6 }"
-                    ></div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Connected Speech & Liaisons -->
-              <div v-if="result.ipa_analysis.linking_pairs?.length" class="bg-amber-lighten-5 pa-2.5 rounded border border-amber mb-3">
-                <div class="text-caption font-weight-black text-amber-darken-4 mb-1 d-flex align-center ga-1">
-                  <v-icon color="amber-darken-4" size="x-small">mdi-link-variant</v-icon>
-                  <span>Connected Speech & Liaisons:</span>
-                </div>
-                <div class="d-flex flex-wrap ga-1 mt-1">
-                  <v-chip
-                    v-for="(pair, l_idx) in result.ipa_analysis.linking_pairs"
-                    :key="l_idx"
-                    size="x-small"
-                    color="amber-darken-4"
-                    variant="flat"
-                    class="font-weight-black"
-                  >
-                    {{ pair.word1 }} <v-icon size="x-small" class="mx-0.5">mdi-link-variant</v-icon> {{ pair.word2 }} ({{ pair.ipa_link }})
-                  </v-chip>
-                </div>
-              </div>
-
-              <!-- Word by word IPA breakdown chips -->
-              <div class="d-flex flex-wrap ga-2">
-                <div
-                  v-for="(w_ipa, idx) in (result.ipa_analysis.words_ipa || [])"
-                  :key="idx"
-                  class="pa-2 bg-white rounded border d-flex flex-column align-center flex-grow-1"
-                  style="min-width: 90px; position: relative;"
-                >
-                  <div class="text-caption font-weight-black text-grey-darken-3 d-flex align-center ga-0.5">
-                    <span>{{ w_ipa.word }}</span>
-                    <v-icon v-if="w_ipa.stress_note" size="x-small" color="deep-orange">mdi-fire</v-icon>
-                  </div>
-                  <v-chip
-                    size="x-small"
-                    variant="flat"
-                    :color="w_ipa.status === 'correct' ? 'success' : w_ipa.status === 'partial' ? 'warning' : 'error'"
-                    class="font-weight-bold mt-1"
-                    style="font-size: 10px;"
-                  >
-                    {{ w_ipa.target_ipa }}
-                  </v-chip>
-                  <div v-if="w_ipa.spoken_ipa && w_ipa.status !== 'correct'" class="text-caption font-weight-bold text-error mt-0.5" style="font-size: 9px;">
-                    Spoken: {{ w_ipa.spoken_ipa }}
-                  </div>
-                  <v-btn
-                    density="compact"
-                    size="x-small"
-                    variant="tonal"
-                    color="teal-darken-3"
-                    class="mt-1 font-weight-bold text-none"
-                    style="font-size: 8.5px; height: 18px;"
-                    prepend-icon="mdi-account-voice"
-                    @click="openArticulationGuide(w_ipa.word, w_ipa.target_ipa)"
-                  >
-                    Articulation
-                  </v-btn>
-                </div>
-              </div>
-            </v-card>
-
-            <!-- 4. THẺ GỢI Ý CÂU BẢN XỨ CHUẨN 3 CẤP ĐỘ -->
-            <v-card v-if="result.ai_analysis?.native_suggestions?.length" border flat rounded="lg" class="pa-3 bg-purple-lighten-5 border-purple">
-              <div class="text-subtitle-2 font-weight-black text-purple-darken-3 mb-2 d-flex align-center ga-1">
-                <v-icon color="purple" size="small">mdi-star-face</v-icon>
-                Native Expressions (3 Levels)
-              </div>
-
-              <div class="d-flex flex-column ga-2">
-                <div
-                  v-for="(sug, idx) in result.ai_analysis.native_suggestions"
-                  :key="idx"
-                  class="pa-2 bg-white rounded border d-flex align-center justify-space-between flex-wrap ga-2"
-                >
-                  <div class="flex-grow-1 pr-2">
-                    <v-chip
-                      size="x-small"
-                      :color="idx === 0 ? 'success' : idx === 1 ? 'info' : 'secondary'"
-                      variant="flat"
-                      class="font-weight-black mb-1"
-                      style="font-size: 10px; height: 18px;"
-                    >
-                      {{ sug.style }}
-                    </v-chip>
-                    <div class="text-subtitle-2 font-weight-black text-purple-darken-4">
-                      "{{ sug.text }}"
-                    </div>
-                    <div class="text-caption text-grey-darken-2 font-weight-bold d-flex align-center ga-1" style="font-size: 11px;">
-                      <v-icon size="x-small" color="amber-darken-3">mdi-lightbulb-on-outline</v-icon>
-                      <span>{{ sug.meaning }}</span>
-                    </div>
-                  </div>
-
-                  <v-btn
-                    color="purple"
-                    variant="tonal"
-                    size="small"
-                    class="font-weight-bold text-none flex-shrink-0"
-                    prepend-icon="mdi-volume-high"
-                    @click="speakText(sug.text)"
-                  >
-                    Listen Audio
-                  </v-btn>
-                </div>
-              </div>
-            </v-card>
-
-            <!-- 5. GRAMMAR & VOCABULARY VISUAL FIXES -->
-            <v-card border flat rounded="lg" class="pa-3" :class="validGrammarFixes.length ? 'bg-orange-lighten-5 border-orange' : 'bg-green-lighten-5 border-green'">
-              <div class="text-subtitle-2 font-weight-black mb-2 d-flex align-center ga-1" :class="validGrammarFixes.length ? 'text-orange-darken-4' : 'text-success'">
-                <v-icon :color="validGrammarFixes.length ? 'orange-darken-3' : 'success'" size="small">
-                  {{ validGrammarFixes.length ? 'mdi-auto-fix' : 'mdi-check-decagram-outline' }}
-                </v-icon>
-                Grammar & Vocabulary Visual Fixes
-              </div>
-
-              <template v-if="validGrammarFixes.length > 0">
-                <div v-for="(fix, idx) in validGrammarFixes" :key="idx" class="mb-2 pa-3 bg-white rounded-lg border">
-                  <div class="d-flex align-center ga-2 mb-2">
-                    <v-chip v-if="fix.type" color="orange-darken-3" size="x-small" variant="flat" class="font-weight-black" style="font-size: 10.5px; height: 20px;">
-                      <v-icon size="x-small" start>mdi-tag-outline</v-icon>
-                      {{ fix.type }}
-                    </v-chip>
-                  </div>
-
-                  <div class="d-flex flex-column ga-2 mb-2 pl-1">
-                    <div class="d-flex align-center ga-2 text-body-2 font-weight-bold text-error flex-wrap">
-                      <v-chip color="error" size="x-small" variant="tonal" class="font-weight-black flex-shrink-0" style="font-size: 10px; height: 20px;">
-                        <v-icon size="x-small" start>mdi-close-circle-outline</v-icon>
-                        Needs Fix
-                      </v-chip>
-                      <span class="text-body-2 font-weight-bold text-error">"{{ fix.original }}"</span>
-                    </div>
-
-                    <div class="d-flex align-center ga-2 text-body-2 font-weight-bold text-success flex-wrap">
-                      <v-chip color="success" size="x-small" variant="flat" class="font-weight-black flex-shrink-0" style="font-size: 10px; height: 20px;">
-                        <v-icon size="x-small" start>mdi-check-circle-outline</v-icon>
-                        Corrected
-                      </v-chip>
-                      <span class="text-body-2 font-weight-black text-success text-decoration-underline">"{{ fix.fixed }}"</span>
-                    </div>
-                  </div>
-
-                  <div v-if="fix.reason" class="text-caption text-grey-darken-3 pl-1 pt-2 border-t mt-2" style="line-height: 1.5;">
-                    <v-icon size="x-small" color="amber-darken-3" class="mr-1">mdi-lightbulb-on-outline</v-icon>
-                    <strong>Explanation:</strong> {{ fix.reason }}
-                  </div>
-                </div>
-              </template>
-
-              <template v-else>
-                <div class="d-flex align-center ga-2 text-caption text-success font-weight-bold bg-white pa-2 rounded border">
-                  <v-icon color="success" size="small">mdi-check-circle-outline</v-icon>
-                  <span>Perfect grammar and vocabulary structure with zero errors!</span>
-                </div>
-              </template>
-            </v-card>
-          </template>
-
-          <!-- Companion Section B: Practice Queue & Level Sentence Picker (Photo 3 Chunky Cards with Number Badges) -->
-          <div id="tour-shadowing-queue-panel" class="kids-card pa-4 bg-white mb-3">
-            <div class="d-flex align-center justify-space-between mb-3">
-              <div class="text-subtitle-2 font-weight-black text-indigo-darken-4 d-flex align-center ga-2">
-                <img src="/assets/kids/icon-flashcards-duo.svg" alt="Queue" style="width: 28px; height: 28px; object-fit: contain;" />
-                <span>PRACTICE MISSIONS ({{ (sampleSentences[selectedLevel] || []).length }})</span>
-              </div>
-              <span class="kids-badge-bubble badge-green">
-                ⭐ {{ selectedLevel }}
+              <span class="text-subtitle-2 font-weight-black" :class="result.score >= 8 ? 'text-teal-darken-4' : result.score >= 6 ? 'text-teal-darken-3' : 'text-orange-darken-4'">
+                {{ result.score >= 8 ? 'Outstanding!' : result.score >= 6 ? 'Great Job!' : 'Needs Practice!' }}
               </span>
             </div>
+            <div class="text-h5 font-weight-black" :class="result.score >= 6 ? 'text-teal-darken-4' : 'text-orange-darken-4'">
+              {{ result.score.toFixed(1) }}/10
+            </div>
+          </div>
+          <div class="text-caption font-weight-bold" :class="result.score >= 6 ? 'text-teal-darken-4' : 'text-orange-darken-4'">
+            <v-icon size="x-small" class="mr-1">mdi-information-outline</v-icon>
+            {{ result.score < 5 ? 'Word alignment low. Speak louder and articulate each word clearly!' : (result.ai_analysis?.topic_comment || 'You completed Shadowing intonation practice successfully!') }}
+          </div>
+        </v-card>
 
-            <div class="d-flex flex-column ga-2">
+        <!-- WORD ALIGNMENT CARD -->
+        <v-card v-if="result.reading_result" border flat rounded="lg" class="pa-3 bg-light-blue-lighten-5 border-blue">
+          <div class="d-flex align-center justify-space-between mb-2">
+            <div class="text-subtitle-2 font-weight-black text-primary d-flex align-center ga-1">
+              <v-icon color="primary" size="small">mdi-bullseye-arrow</v-icon>
+              Model Sentence Word Alignment
+            </div>
+            <v-chip color="primary" font-weight-bold size="small" variant="flat">
+              {{ result.reading_result.spoken_words_count }}/{{ result.reading_result.target_words_count }} words
+            </v-chip>
+          </div>
+
+          <div class="text-caption text-grey-darken-2 mb-2 font-weight-bold">
+            Word details (Green = Correct, Yellow = Partial, Red = Missing/Incorrect):
+          </div>
+
+          <div class="d-flex flex-wrap ga-1 bg-white pa-2 rounded border">
+            <v-chip
+              v-for="(item, idx) in (result.reading_result.word_analysis ?? [])"
+              :key="idx"
+              size="small"
+              :color="item.status === 'correct' ? 'success' : item.status === 'partial' ? 'warning' : 'error'"
+              variant="flat"
+              class="font-weight-bold"
+            >
+              <v-icon size="x-small" start>
+                {{ item.status === 'correct' ? 'mdi-check' : item.status === 'partial' ? 'mdi-alert-circle' : 'mdi-close' }}
+              </v-icon>
+              <span :class="{ 'text-decoration-line-through': item.status === 'missing' }">
+                {{ item.word }}
+              </span>
+            </v-chip>
+          </div>
+        </v-card>
+
+        <!-- DETAILED SKILL SCORES TABLE -->
+        <v-card v-if="result.ai_analysis?.scores" border flat rounded="lg" class="pa-3 bg-grey-lighten-5">
+          <div class="text-caption font-weight-bold text-grey-darken-1 mb-2 d-flex align-center ga-1">
+            <v-icon size="x-small" color="grey-darken-2">mdi-chart-box-outline</v-icon>
+            <span>Detailed Skill Scores:</span>
+          </div>
+          <v-row density="compact">
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Pronunciation</div>
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.pronunciation }}/2</div>
+            </v-col>
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Fluency</div>
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.fluency }}/2</div>
+            </v-col>
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Grammar</div>
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.grammar }}/2</div>
+            </v-col>
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Vocabulary</div>
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.vocabulary }}/2</div>
+            </v-col>
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Communication</div>
+              <div class="text-subtitle-2 font-weight-black text-primary">{{ result.ai_analysis.scores.communication }}/2</div>
+            </v-col>
+            <v-col cols="4" sm="2" class="text-center">
+              <div class="text-caption text-grey font-weight-bold">Clarity Rate</div>
+              <div class="text-subtitle-2 font-weight-black text-teal-darken-2">{{ result.ai_analysis.scores.clarity_percent }}%</div>
+            </v-col>
+          </v-row>
+        </v-card>
+
+        <!-- IPA PHONETIC EVALUATION -->
+        <v-card v-if="result.ipa_analysis" border flat rounded="lg" class="pa-3 bg-teal-lighten-5 border-teal">
+          <div class="d-flex align-center justify-space-between mb-2">
+            <div class="text-subtitle-2 font-weight-black text-teal-darken-4 d-flex align-center ga-1">
+              <v-icon color="teal-darken-2" size="small">mdi-bookmark-music-outline</v-icon>
+              <span>IPA Phonetic Evaluation</span>
+            </div>
+            <v-chip color="teal-darken-3" font-weight-bold size="small" variant="flat">
+              IPA {{ result.ipa_analysis.ipa_accuracy }}%
+            </v-chip>
+          </div>
+
+          <div class="bg-white pa-2 rounded border mb-2 text-caption">
+            <div class="d-flex align-center ga-2 mb-1">
+              <span class="font-weight-black text-primary">Target:</span>
+              <span class="font-weight-bold text-teal-darken-4 font-mono">{{ result.ipa_analysis.target_full_ipa }}</span>
+            </div>
+            <div class="d-flex align-center ga-2">
+              <span class="font-weight-black text-secondary">Spoken:</span>
+              <span class="font-weight-bold text-indigo-darken-3 font-mono">{{ result.ipa_analysis.spoken_full_ipa }}</span>
+            </div>
+          </div>
+
+          <!-- Pitch Intonation Chart F0 -->
+          <div v-if="result.ipa_analysis.pitch_analysis?.pitch_points?.length" class="bg-white pa-3 rounded border mb-3">
+            <div class="d-flex align-center justify-space-between mb-2">
+              <div class="text-caption font-weight-black text-indigo-darken-3 d-flex align-center ga-1">
+                <v-icon color="indigo" size="x-small">mdi-chart-bell-curve-cumulative</v-icon>
+                <span>Learner Pitch Contour (F0)</span>
+              </div>
+            </div>
+            <div class="d-flex align-center justify-space-between text-caption text-grey mb-1" style="font-size: 10px;">
+              <span><v-icon size="x-small" color="amber-darken-3">mdi-minus</v-icon> Learner Voice</span>
+            </div>
+            <div class="w-100 bg-grey-lighten-4 rounded pa-2 d-flex align-end justify-space-between" style="height: 60px; position: relative;">
               <div
-                v-for="(s, s_idx) in (sampleSentences[selectedLevel] || [])"
-                :key="s_idx"
-                class="kids-choice-card"
-                :class="{ 'is-selected': currentSentence.text === s.text }"
-                style="padding: 10px 14px !important; border-radius: 14px !important;"
-                @click="selectSentence(s, s_idx)"
+                v-for="(pt, p_idx) in result.ipa_analysis.pitch_analysis.pitch_points"
+                :key="p_idx"
+                class="d-flex flex-column align-center justify-end h-100"
+                style="flex: 1;"
               >
-                <span class="kids-choice-num" style="width: 32px; height: 32px; font-size: 0.95rem;">{{ s_idx + 1 }}</span>
-                <div class="flex-grow-1 overflow-hidden">
-                  <div class="text-body-2 font-weight-black text-truncate">
-                    {{ s.text }}
-                  </div>
-                  <div class="text-caption text-grey" style="font-size: 11px;">
-                    /{{ s.ipa }}/
-                  </div>
-                </div>
-                <v-icon :color="currentSentence.text === s.text ? 'primary' : 'grey-lighten-1'" size="small">
-                  {{ currentSentence.text === s.text ? 'mdi-volume-high' : 'mdi-play-circle-outline' }}
-                </v-icon>
+                <div
+                  v-if="pt.student_f0"
+                  class="bg-amber-darken-3 rounded-circle"
+                  :style="{ height: `${Math.min(48, Math.max(6, (pt.student_f0 - 70) / 4))}px`, width: '4px' }"
+                ></div>
               </div>
             </div>
           </div>
+
+          <!-- Connected Speech & Liaisons -->
+          <div v-if="result.ipa_analysis.linking_pairs?.length" class="bg-amber-lighten-5 pa-2.5 rounded border border-amber mb-3">
+            <div class="text-caption font-weight-black text-amber-darken-4 mb-1 d-flex align-center ga-1">
+              <v-icon color="amber-darken-4" size="x-small">mdi-link-variant</v-icon>
+              <span>Connected Speech & Liaisons:</span>
+            </div>
+            <div class="d-flex flex-wrap ga-1 mt-1">
+              <v-chip
+                v-for="(pair, l_idx) in result.ipa_analysis.linking_pairs"
+                :key="l_idx"
+                size="x-small"
+                color="amber-darken-4"
+                variant="flat"
+                class="font-weight-black"
+              >
+                {{ pair.word1 }} <v-icon size="x-small" class="mx-0.5">mdi-link-variant</v-icon> {{ pair.word2 }} ({{ pair.ipa_link }})
+              </v-chip>
+            </div>
+          </div>
+
+          <!-- Word by word IPA breakdown chips -->
+          <div class="d-flex flex-wrap ga-2">
+            <div
+              v-for="(w_ipa, idx) in (result.ipa_analysis.words_ipa ?? [])"
+              :key="idx"
+              class="pa-2 bg-white rounded border d-flex flex-column align-center flex-grow-1"
+              style="min-width: 90px; position: relative;"
+            >
+              <div class="text-caption font-weight-black text-grey-darken-3 d-flex align-center ga-0.5">
+                <span>{{ w_ipa.word }}</span>
+                <v-icon v-if="w_ipa.stress_note" size="x-small" color="deep-orange">mdi-fire</v-icon>
+              </div>
+              <v-chip
+                size="x-small"
+                variant="flat"
+                :color="w_ipa.status === 'correct' ? 'success' : w_ipa.status === 'partial' ? 'warning' : 'error'"
+                class="font-weight-bold mt-1"
+                style="font-size: 10px;"
+              >
+                {{ w_ipa.target_ipa }}
+              </v-chip>
+              <div v-if="w_ipa.spoken_ipa && w_ipa.status !== 'correct'" class="text-caption font-weight-bold text-error mt-0.5" style="font-size: 9px;">
+                Spoken: {{ w_ipa.spoken_ipa }}
+              </div>
+              <v-btn
+                density="compact"
+                size="x-small"
+                variant="tonal"
+                color="teal-darken-3"
+                class="mt-1 font-weight-bold text-none"
+                style="font-size: 8.5px; height: 18px;"
+                prepend-icon="mdi-account-voice"
+                @click="openArticulationGuide(w_ipa.word, w_ipa.target_ipa)"
+              >
+                Articulation
+              </v-btn>
+            </div>
+          </div>
+        </v-card>
+
+        <!-- NATIVE EXPRESSIONS (3 LEVELS) -->
+        <v-card v-if="result.ai_analysis?.native_suggestions?.length" border flat rounded="lg" class="pa-3 bg-purple-lighten-5 border-purple">
+          <div class="text-subtitle-2 font-weight-black text-purple-darken-3 mb-2 d-flex align-center ga-1">
+            <v-icon color="purple" size="small">mdi-star-face</v-icon>
+            Native Expressions (3 Levels)
+          </div>
+
+          <div class="d-flex flex-column ga-2">
+            <div
+              v-for="(sug, idx) in result.ai_analysis.native_suggestions"
+              :key="idx"
+              class="pa-2 bg-white rounded border d-flex align-center justify-space-between flex-wrap ga-2"
+            >
+              <div class="flex-grow-1 pr-2">
+                <v-chip
+                  size="x-small"
+                  :color="idx === 0 ? 'success' : idx === 1 ? 'info' : 'secondary'"
+                  variant="flat"
+                  class="font-weight-black mb-1"
+                  style="font-size: 10px; height: 18px;"
+                >
+                  {{ sug.style }}
+                </v-chip>
+                <div class="text-subtitle-2 font-weight-black text-purple-darken-4">
+                  "{{ sug.text }}"
+                </div>
+                <div class="text-caption text-grey-darken-2 font-weight-bold d-flex align-center ga-1" style="font-size: 11px;">
+                  <v-icon size="x-small" color="amber-darken-3">mdi-lightbulb-on-outline</v-icon>
+                  <span>{{ sug.meaning }}</span>
+                </div>
+              </div>
+
+              <v-btn
+                color="purple"
+                variant="tonal"
+                size="small"
+                class="font-weight-bold text-none flex-shrink-0"
+                prepend-icon="mdi-volume-high"
+                @click="speakText(sug.text)"
+              >
+                Listen Audio
+              </v-btn>
+            </div>
+          </div>
+        </v-card>
+
+        <!-- GRAMMAR & VOCABULARY VISUAL FIXES -->
+        <v-card border flat rounded="lg" class="pa-3" :class="validGrammarFixes.length ? 'bg-orange-lighten-5 border-orange' : 'bg-green-lighten-5 border-green'">
+          <div class="text-subtitle-2 font-weight-black mb-2 d-flex align-center ga-1" :class="validGrammarFixes.length ? 'text-orange-darken-4' : 'text-success'">
+            <v-icon :color="validGrammarFixes.length ? 'orange-darken-3' : 'success'" size="small">
+              {{ validGrammarFixes.length ? 'mdi-auto-fix' : 'mdi-check-decagram-outline' }}
+            </v-icon>
+            Grammar & Vocabulary Visual Fixes
+          </div>
+
+          <template v-if="validGrammarFixes.length">
+            <div v-for="(fix, idx) in validGrammarFixes" :key="idx" class="mb-2 pa-3 bg-white rounded-lg border">
+              <div class="d-flex align-center ga-2 mb-2">
+                <v-chip v-if="fix.type" color="orange-darken-3" size="x-small" variant="flat" class="font-weight-black" style="font-size: 10.5px; height: 20px;">
+                  <v-icon size="x-small" start>mdi-tag-outline</v-icon>
+                  {{ fix.type }}
+                </v-chip>
+              </div>
+
+              <div class="d-flex flex-column ga-2 mb-2 pl-1">
+                <div class="d-flex align-center ga-2 text-body-2 font-weight-bold text-error flex-wrap">
+                  <v-chip color="error" size="x-small" variant="tonal" class="font-weight-black flex-shrink-0" style="font-size: 10px; height: 20px;">
+                    <v-icon size="x-small" start>mdi-close-circle-outline</v-icon>
+                    Needs Fix
+                  </v-chip>
+                  <span class="text-body-2 font-weight-bold text-error">"{{ fix.original }}"</span>
+                </div>
+
+                <div class="d-flex align-center ga-2 text-body-2 font-weight-bold text-success flex-wrap">
+                  <v-chip color="success" size="x-small" variant="flat" class="font-weight-black flex-shrink-0" style="font-size: 10px; height: 20px;">
+                    <v-icon size="x-small" start>mdi-check-circle-outline</v-icon>
+                    Corrected
+                  </v-chip>
+                  <span class="text-body-2 font-weight-black text-success text-decoration-underline">"{{ fix.fixed }}"</span>
+                </div>
+              </div>
+
+              <div v-if="fix.reason" class="text-caption text-grey-darken-3 pl-1 pt-2 border-t mt-2" style="line-height: 1.5;">
+                <v-icon size="x-small" color="amber-darken-3" class="mr-1">mdi-lightbulb-on-outline</v-icon>
+                <strong>Explanation:</strong> {{ fix.reason }}
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="d-flex align-center ga-2 text-caption text-success font-weight-bold bg-white pa-2 rounded border">
+              <v-icon color="success" size="small">mdi-check-circle-outline</v-icon>
+              <span>Perfect grammar and vocabulary structure with zero errors!</span>
+            </div>
+          </template>
+        </v-card>
+      </div>
+
+      <!-- 4. Sentence Library / Practice Missions Section (Cleanly below Active Studio) -->
+      <div id="tour-shadowing-queue-panel" class="kids-card pa-4 bg-white mb-3">
+        <div class="d-flex align-center justify-space-between mb-3">
+          <div class="text-subtitle-2 font-weight-black text-indigo-darken-4 d-flex align-center ga-2">
+            <img src="/assets/kids/icon-flashcards-duo.svg" alt="Queue" style="width: 28px; height: 28px; object-fit: contain;" />
+            <span>PRACTICE MISSIONS ({{ (sampleSentences[selectedLevel] ?? []).length }})</span>
+          </div>
+          <span class="kids-badge-bubble badge-green">
+            ⭐ {{ selectedLevel }}
+          </span>
         </div>
-      </v-col>
-    </v-row>
+
+        <div class="d-flex flex-column ga-2">
+          <div
+            v-for="(s, s_idx) in (sampleSentences[selectedLevel] ?? [])"
+            :key="s_idx"
+            class="kids-choice-card"
+            :class="{ 'is-selected': currentSentence.text === s.text }"
+            style="padding: 10px 14px !important; border-radius: 14px !important;"
+            @click="selectSentence(s, s_idx)"
+          >
+            <span class="kids-choice-num" style="width: 32px; height: 32px; font-size: 0.95rem;">{{ s_idx + 1 }}</span>
+            <div class="flex-grow-1 overflow-hidden">
+              <div class="text-body-2 font-weight-black text-truncate">
+                {{ s.text }}
+              </div>
+              <div class="text-caption text-grey" style="font-size: 11px;">
+                /{{ s.ipa }}/
+              </div>
+            </div>
+            <v-icon :color="currentSentence.text === s.text ? 'primary' : 'grey-lighten-1'" size="small">
+              {{ currentSentence.text === s.text ? 'mdi-volume-high' : 'mdi-play-circle-outline' }}
+            </v-icon>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- MODAL SƠ ĐỒ HƯỚNG DẪN KHẨU HÌNH RĂNG / LƯỠI / MÔI 2D/3D -->
     <v-dialog v-model="showArticulationModal" max-width="500">
@@ -949,7 +923,7 @@ const analyzeShadowing = async () => {
       result.value = data
     }
   } catch (err) {
-    errorMessage.value = err.message || 'Không thể nhận diện giọng nói. Em hãy phát âm to và rõ ràng hơn nhé!'
+    errorMessage.value = err.message || 'Unable to recognize speech. Please speak louder and more clearly!'
     console.error('Shadowing error:', err)
   } finally {
     isAnalyzing.value = false
@@ -961,9 +935,5 @@ const analyzeShadowing = async () => {
 .max-width-1400 {
   max-width: 1400px;
   margin: 0 auto;
-}
-.sticky-companion {
-  position: sticky;
-  top: 72px;
 }
 </style>

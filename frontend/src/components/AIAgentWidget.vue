@@ -516,6 +516,12 @@ watch(() => [props.userId, props.userRole], stopSpeech)
 .agent-messages-container { min-height: 0; }
 .floating-agent-card > :not(.agent-messages-container) { flex-shrink: 0; }
 @media (max-width: 600px) {
+  .floating-agent-btn {
+    bottom: 14px;
+    right: 14px;
+    transform: scale(0.9);
+    transform-origin: bottom right;
+  }
   .floating-agent-card { right: 12px; bottom: 88px; width: calc(100vw - 24px); }
   .floating-agent-card.agent-expanded { inset: 0; border-radius: 0 !important; height: 100dvh; }
 }
