@@ -52,256 +52,36 @@
     <LoginPage v-else-if="!isLoggedIn" :backend-url="backendUrl" @login="handleLogin" />
 
     <!-- Main Workspace for logged in students -->
-    <template v-else>
-      <!-- Collapsible Modern Sidebar Navigation Drawer -->
-      <v-navigation-drawer
-        v-model="drawer"
-        :rail="mdAndUp && isRail"
-        :permanent="mdAndUp"
-        width="240"
-        rail-width="68"
-        class="fluent-sidebar bg-white border-e elevation-0"
-      >
-        <!-- Brand Header inside Drawer -->
-        <div class="sidebar-brand-header d-flex align-center px-3 py-3 border-b" :class="{ 'justify-center': mdAndUp && isRail }">
-          <router-link to="/" class="d-flex align-center text-decoration-none overflow-hidden" :class="{ 'justify-center': mdAndUp && isRail }">
-            <img src="/assets/kids/mascot-buddy-duo.svg" alt="Fluent Mascot" height="36" class="flex-shrink-0 kids-floating" />
-            <div v-if="!mdAndUp || !isRail" class="ml-2 text-truncate">
-              <div class="text-subtitle-1 font-weight-black text-primary tracking-tight" style="line-height: 1.2;">FLUENT</div>
-              <div class="text-caption font-weight-black text-amber-darken-3 text-truncate" style="font-size: 11px; line-height: 1;">Kids Studio 🚀</div>
-            </div>
-          </router-link>
-        </div>
-
-        <!-- Sidebar Navigation List -->
-        <v-list density="comfortable" nav class="px-2 py-2">
-          <!-- Section 1: Studio Modes -->
-          <div v-if="!mdAndUp || !isRail" class="text-caption font-weight-black text-grey-darken-1 px-3 pt-2 pb-1 text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
-            Studio Modes
-          </div>
-          <v-divider v-else class="my-2" />
-
-          <v-list-item
-            to="/"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-speaking-duo.svg" class="kids-sidebar-sticker" alt="Speaking" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Speaking</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Speaking Studio</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            to="/shadowing"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-shadowing-duo.svg" class="kids-sidebar-sticker" alt="Shadowing" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Shadowing</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Shadowing Studio</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            v-if="!isMyHanhDomain"
-            to="/flashcards"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-flashcards-duo.svg" class="kids-sidebar-sticker" alt="Flashcards" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Flashcards</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Vocabulary Flashcards</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            v-if="!isMyHanhDomain"
-            to="/picture-practice"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-picture-duo.svg" class="kids-sidebar-sticker" alt="Describe Picture" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Describe Picture</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Describe Picture</v-tooltip>
-          </v-list-item>
-
-          <!-- Section 2: Activities & Progress -->
-          <div v-if="!mdAndUp || !isRail" class="text-caption font-weight-black text-grey-darken-1 px-3 pt-3 pb-1 text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
-            Activities & Progress
-          </div>
-          <v-divider v-else class="my-2" />
-
-          <v-list-item
-            to="/homework"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-homework-duo.svg" class="kids-sidebar-sticker" alt="Homework" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Homework</v-list-item-title>
-            <template #append v-if="urgentHomeworkCount > 0">
-              <v-badge color="error" :content="urgentHomeworkCount" inline />
-            </template>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Homework</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            to="/leaderboard"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-leaderboard-duo.svg" class="kids-sidebar-sticker" alt="Leaderboard" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Leaderboard</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Leaderboard</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            to="/history"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-history-duo.svg" class="kids-sidebar-sticker" alt="History" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">History Log</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">History Log</v-tooltip>
-          </v-list-item>
-
-          <v-list-item
-            v-if="!isMyHanhDomain"
-            to="/stats"
-            rounded="xl"
-            color="primary"
-            active-class="sidebar-item-active"
-            class="mb-2"
-          >
-            <template #prepend>
-              <img src="/assets/kids/icon-analytics-duo.svg" class="kids-sidebar-sticker" alt="Analytics" />
-            </template>
-            <v-list-item-title class="font-weight-black text-body-2">Analytics</v-list-item-title>
-            <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Analytics</v-tooltip>
-          </v-list-item>
-
-          <!-- Section 3: Portals (Teacher / Admin) -->
-          <template v-if="['teacher', 'admin', 'super_admin'].includes(userRole)">
-            <div v-if="!mdAndUp || !isRail" class="text-caption font-weight-black text-indigo px-3 pt-3 pb-1 text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
-              Portals
-            </div>
-            <v-divider v-else class="my-2" />
-
-            <v-list-item
-              to="/teacher"
-              rounded="xl"
-              color="indigo-darken-2"
-              active-class="sidebar-item-active"
-              class="mb-2"
-            >
-              <template #prepend>
-                <img src="/assets/kids/icon-teacher-duo.svg" class="kids-sidebar-sticker" alt="Teacher Hub" />
-              </template>
-              <v-list-item-title class="font-weight-black text-body-2 text-indigo-darken-2">Teacher Hub</v-list-item-title>
-              <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Teacher Hub</v-tooltip>
-            </v-list-item>
-
-            <v-list-item
-              v-if="!isMyHanhDomain && ['admin', 'super_admin'].includes(userRole)"
-              to="/admin"
-              rounded="xl"
-              color="purple-darken-3"
-              active-class="sidebar-item-active"
-              class="mb-2"
-            >
-              <template #prepend>
-                <img src="/assets/kids/icon-admin-duo.svg" class="kids-sidebar-sticker" alt="Admin Console" />
-              </template>
-              <v-list-item-title class="font-weight-black text-body-2 text-purple-darken-3">Admin Console</v-list-item-title>
-              <v-tooltip v-if="mdAndUp && isRail" activator="parent" location="right">Admin Console</v-tooltip>
-            </v-list-item>
-          </template>
-        </v-list>
-
-        <!-- Append slot: Sidebar Rail Toggle Button on Desktop -->
-        <template #append>
-          <div class="pa-2 border-t">
-            <v-btn
-              v-if="mdAndUp"
-              variant="text"
-              block
-              density="comfortable"
-              class="text-caption font-weight-bold text-grey-darken-2 px-2"
-              :class="isRail ? 'justify-center' : 'justify-start'"
-              @click="toggleSidebar"
-            >
-              <v-icon :icon="isRail ? 'mdi-chevron-double-right' : 'mdi-chevron-double-left'" size="small" />
-              <span v-if="!isRail" class="ml-2 text-none">Collapse Sidebar</span>
-              <v-tooltip v-if="isRail" activator="parent" location="right">Expand Sidebar</v-tooltip>
-            </v-btn>
-          </div>
-        </template>
-      </v-navigation-drawer>
-
-      <!-- Streamlined Modern App Bar -->
+    <div v-else class="kids-studio-root">
+      <!-- Minimal Kids Top Bar -->
       <v-app-bar color="white" flat border class="px-2 px-md-4">
         <div class="d-flex align-center w-100">
-          <!-- Mobile Drawer Toggle -->
-          <v-btn
-            icon
-            variant="text"
-            density="comfortable"
-            class="d-md-none mr-2"
-            @click="drawer = !drawer"
-          >
-            <v-icon>mdi-menu</v-icon>
-          </v-btn>
-
-          <!-- Desktop Quick Rail Toggle Button -->
-          <v-btn
-            v-if="mdAndUp"
-            icon
-            variant="text"
-            density="comfortable"
-            size="small"
-            class="mr-2 text-grey-darken-1"
-            @click="toggleSidebar"
-          >
-            <v-icon size="small">{{ isRail ? 'mdi-menu-open' : 'mdi-menu' }}</v-icon>
-            <v-tooltip activator="parent" location="bottom">{{ isRail ? 'Expand Sidebar' : 'Collapse Sidebar' }}</v-tooltip>
-          </v-btn>
-
-          <!-- Current Page Title / Breadcrumb -->
-          <div class="d-flex align-center ga-2">
-            <v-icon :color="activePageInfo.color" size="small">{{ activePageInfo.icon }}</v-icon>
-            <span class="text-subtitle-2 font-weight-black text-grey-darken-3">{{ activePageInfo.title }}</span>
+          <!-- Left: Brand on Hub, Back Button + Page Pill on Subpages -->
+          <div v-if="route.path === '/'" class="d-flex align-center ga-2">
+            <img src="/assets/kids/mascot-buddy-duo.svg" alt="Fluent Mascot" height="36" class="flex-shrink-0 kids-floating" />
+            <span class="text-subtitle-1 font-weight-black text-primary tracking-tight">FLUENT</span>
+            <span class="kids-pill-badge kids-pill-sky d-none d-sm-inline-flex">Kids Studio</span>
+          </div>
+          <div v-else class="d-flex align-center ga-2">
+            <v-btn
+              to="/"
+              icon="mdi-arrow-left"
+              color="primary"
+              variant="tonal"
+              size="small"
+              rounded="circle"
+              aria-label="Back to Kids Hub"
+            />
+            <div class="kids-pill-badge kids-pill-sky">
+              <v-icon :color="activePageInfo.color" size="small">{{ activePageInfo.icon }}</v-icon>
+              <span>{{ activePageInfo.title }}</span>
+            </div>
           </div>
 
           <v-spacer />
 
-          <!-- Ultra Clean Right Actions (Streak + Avatar Dropdown Menu) -->
+          <!-- Right Actions: Streak Pill, Leaderboard, Badges, Avatar Menu -->
           <div class="d-flex align-center ga-2">
-            <!-- Kids Top Bar Badges with 3D Stickers -->
             <div
               v-if="streak > 0"
               class="kids-pill-badge kids-pill-gold cursor-pointer"
@@ -325,10 +105,33 @@
               <v-tooltip activator="parent" location="bottom">Practice today to ignite your streak!</v-tooltip>
             </div>
 
-            <div class="kids-pill-badge kids-pill-sky d-none d-sm-inline-flex">
-              <img src="/assets/kids/badge-star-duo.svg" alt="Stars" style="width: 20px; height: 20px; object-fit: contain;" />
-              <span class="font-weight-black">Super Star</span>
-            </div>
+            <!-- Circular Leaderboard Icon Button -->
+            <v-btn
+              to="/leaderboard"
+              icon
+              variant="tonal"
+              color="amber-darken-3"
+              size="small"
+              rounded="circle"
+              aria-label="Leaderboard"
+            >
+              <v-icon>mdi-trophy</v-icon>
+              <v-tooltip activator="parent" location="bottom">Leaderboard</v-tooltip>
+            </v-btn>
+
+            <!-- Circular Badges Icon Button -->
+            <v-btn
+              icon
+              variant="tonal"
+              color="purple-darken-2"
+              size="small"
+              rounded="circle"
+              aria-label="Badges"
+              @click="showAchievements = true"
+            >
+              <v-icon>mdi-medal</v-icon>
+              <v-tooltip activator="parent" location="bottom">Badges</v-tooltip>
+            </v-btn>
 
             <!-- Avatar Dropdown Menu -->
             <v-menu location="bottom end" transition="scale-transition">
@@ -380,12 +183,8 @@
                   <v-list-item-title class="text-caption font-weight-bold">User Profile</v-list-item-title>
                 </v-list-item>
 
-                <v-list-item v-if="!isMyHanhDomain" class="rounded mb-1" prepend-icon="mdi-cards-variant" color="primary" to="/flashcards">
-                  <v-list-item-title class="text-caption font-weight-bold">Vocabulary Flashcards</v-list-item-title>
-                </v-list-item>
-
-                <v-list-item v-if="!isMyHanhDomain" class="rounded mb-1" prepend-icon="mdi-image-filter-frames" color="primary" to="/picture-practice">
-                  <v-list-item-title class="text-caption font-weight-bold">Describe the Picture</v-list-item-title>
+                <v-list-item class="rounded mb-1" prepend-icon="mdi-cog-outline" to="/settings">
+                  <v-list-item-title class="text-caption font-weight-bold">Settings</v-list-item-title>
                 </v-list-item>
 
                 <v-list-item class="rounded mb-1" prepend-icon="mdi-spellcheck" color="teal-darken-3" @click="showWeakWords = true">
@@ -394,10 +193,6 @@
 
                 <v-list-item class="rounded mb-1" prepend-icon="mdi-trophy-award" color="amber-darken-3" @click="showAchievements = true">
                   <v-list-item-title class="text-caption font-weight-bold text-amber-darken-4">Achievements & Badges</v-list-item-title>
-                </v-list-item>
-
-                <v-list-item class="rounded mb-1" prepend-icon="mdi-theme-light-dark" @click="cycleTheme">
-                  <v-list-item-title class="text-caption font-weight-bold">Toggle Theme Mode</v-list-item-title>
                 </v-list-item>
 
                 <v-divider class="my-1" />
@@ -414,72 +209,32 @@
         </div>
       </v-app-bar>
 
-      <v-main class="pb-16 pb-sm-4">
+      <v-main class="pb-6">
         <v-container fluid class="px-2 px-sm-4 px-md-8 px-lg-12 py-3">
-            <!-- Dynamic Router View -->
-            <router-view v-slot="{ Component }">
-              <component
-                :is="Component"
-                :backend-url="backendUrl"
-                :user-id="currentUserId"
-                :user-name="userName"
-                :user-email="userEmail"
-                :user-avatar="userAvatar"
-                :user-role="userRole"
-                :equipped-badge-title="equippedBadgeTitle"
-                :streak="streak"
-                :daily-goal="dailyGoal"
-                :history="history"
-                @history-updated="fetchUserAllData"
-                @clear-history="clearHistory"
-                @update-settings="updateSettings"
-              />
-            </router-view>
-          </v-container>
-        </v-main>
-
-        <!-- Mobile Bottom Navigation Bar (Custom Pixel-Perfect Mobile Native UX) -->
-        <nav class="custom-bottom-nav d-flex d-sm-none border-t bg-white elevation-4">
-          <router-link to="/" class="nav-item" exact-active-class="nav-item-active">
-            <v-icon size="18">mdi-microphone</v-icon>
-            <span class="nav-label">Speaking</span>
-          </router-link>
-
-          <router-link to="/shadowing" class="nav-item" active-class="nav-item-active">
-            <v-icon size="18">mdi-waveform</v-icon>
-            <span class="nav-label">Shadowing</span>
-          </router-link>
-
-          <router-link to="/homework" class="nav-item position-relative" active-class="nav-item-active">
-            <v-badge v-if="urgentHomeworkCount > 0" color="error" dot location="top end">
-              <v-icon size="18">mdi-clipboard-text-outline</v-icon>
-            </v-badge>
-            <v-icon v-else size="18">mdi-clipboard-text-outline</v-icon>
-            <span class="nav-label">Homework</span>
-          </router-link>
-
-          <router-link to="/leaderboard" class="nav-item" active-class="nav-item-active">
-            <v-icon size="18">mdi-trophy-outline</v-icon>
-            <span class="nav-label">Leaderboard</span>
-          </router-link>
-
-          <router-link to="/history" class="nav-item" active-class="nav-item-active">
-            <v-icon size="18">mdi-history</v-icon>
-            <span class="nav-label">History</span>
-          </router-link>
-
-          <template v-if="!isMyHanhDomain">
-            <router-link to="/stats" class="nav-item" active-class="nav-item-active">
-              <v-icon size="18">mdi-chart-bar</v-icon>
-              <span class="nav-label">Analytics</span>
-            </router-link>
-
-            <router-link to="/profile" class="nav-item" active-class="nav-item-active">
-              <v-icon size="18">mdi-account-circle-outline</v-icon>
-              <span class="nav-label">Profile</span>
-            </router-link>
-          </template>
-        </nav>
+          <!-- Dynamic Router View -->
+          <router-view v-slot="{ Component }">
+            <component
+              :is="Component"
+              :backend-url="backendUrl"
+              :user-id="currentUserId"
+              :user-name="userName"
+              :user-email="userEmail"
+              :user-avatar="userAvatar"
+              :user-role="userRole"
+              :equipped-badge-title="equippedBadgeTitle"
+              :streak="streak"
+              :daily-goal="dailyGoal"
+              :urgent-homework-count="urgentHomeworkCount"
+              :history="history"
+              @history-updated="fetchUserAllData"
+              @clear-history="clearHistory"
+              @update-settings="updateSettings"
+              @open-achievements="showAchievements = true"
+              @open-weak-words="showWeakWords = true"
+            />
+          </router-view>
+        </v-container>
+      </v-main>
 
         <!-- Dialogs -->
         <ProfileDialog
@@ -657,14 +412,14 @@
           :user-role="userRole"
           :user-id="currentUserId"
         />
-      </template>
+    </div>
   </v-app>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useTheme, useDisplay } from 'vuetify'
+import { useTheme } from 'vuetify'
 import LoginPage from '@/components/LoginPage.vue'
 import ClassJoinView from '@/views/ClassJoinView.vue'
 import PracticeTab from '@/components/PracticeTab.vue'
@@ -677,27 +432,14 @@ import WeakWordsDialog from '@/components/WeakWordsDialog.vue'
 import AIAgentWidget from '@/components/AIAgentWidget.vue'
 
 const theme = useTheme()
-const { mdAndUp } = useDisplay()
 const router = useRouter()
 const route = useRoute()
-
-// Sidebar State & Rail Mode Toggle
-const drawer = ref(true)
-const isRail = ref(localStorage.getItem('fluent_sidebar_rail') === 'true')
-
-const toggleSidebar = () => {
-  if (mdAndUp.value) {
-    isRail.value = !isRail.value
-    localStorage.setItem('fluent_sidebar_rail', String(isRail.value))
-  } else {
-    drawer.value = !drawer.value
-  }
-}
 
 // Dynamic Active Page Info (Title & Icon Breadcrumb)
 const activePageInfo = computed(() => {
   const p = route.path
-  if (p === '/' || p === '/practice') return { title: 'Speaking Studio', icon: 'mdi-microphone', color: 'primary' }
+  if (p === '/') return { title: 'Kids Hub', icon: 'mdi-home-heart', color: 'primary' }
+  if (p === '/speaking' || p === '/practice') return { title: 'Speaking Studio', icon: 'mdi-microphone', color: 'primary' }
   if (p.startsWith('/shadowing')) return { title: 'Shadowing Studio', icon: 'mdi-waveform', color: 'secondary' }
   if (p.startsWith('/flashcards')) return { title: 'Vocabulary Flashcards', icon: 'mdi-cards-variant', color: 'primary' }
   if (p.startsWith('/picture-practice')) return { title: 'Describe Picture', icon: 'mdi-image-filter-frames', color: 'primary' }
@@ -706,6 +448,7 @@ const activePageInfo = computed(() => {
   if (p.startsWith('/history')) return { title: 'History Log', icon: 'mdi-history', color: 'grey-darken-2' }
   if (p.startsWith('/stats')) return { title: 'Learning Analytics', icon: 'mdi-chart-bar', color: 'primary' }
   if (p.startsWith('/profile')) return { title: 'User Profile', icon: 'mdi-account-circle-outline', color: 'primary' }
+  if (p.startsWith('/settings')) return { title: 'Settings', icon: 'mdi-cog', color: 'grey-darken-2' }
   if (p.startsWith('/teacher')) return { title: 'Educator Classroom Hub', icon: 'mdi-school', color: 'indigo' }
   if (p.startsWith('/admin')) return { title: 'System Administration', icon: 'mdi-shield-crown', color: 'purple-darken-3' }
   return { title: 'Learning Studio', icon: 'mdi-school', color: 'primary' }
@@ -1234,16 +977,11 @@ const fetchUserProfile = async () => {
         streak.value = data.streak_count
       }
       
-      // Fetch badge title if equipped
-      if (data.equipped_badge) {
-        const achRes = await fetch(`${backendUrl.value}/api/users/${currentUserId.value}/achievements`)
-        if (achRes.ok) {
-          const achs = await achRes.json()
-          const eq = achs.find(a => a.code === data.equipped_badge)
-          equippedBadgeTitle.value = eq ? eq.title : ''
-        }
-      } else {
-        equippedBadgeTitle.value = ''
+      const achRes = await fetch(`${backendUrl.value}/api/users/${currentUserId.value}/achievements`)
+      if (achRes.ok) {
+        const payload = await achRes.json()
+        const eq = Array.isArray(payload.achievements) ? payload.achievements.find(a => a.is_equipped) : null
+        equippedBadgeTitle.value = eq?.title || ''
       }
     }
   } catch (err) {
@@ -1367,55 +1105,6 @@ const testConnection = async () => {
 </script>
 
 <style scoped>
-.fluent-sidebar :deep(.v-list-item) {
-  min-height: 40px;
-}
-
-.fluent-sidebar :deep(.sidebar-item-active) {
-  background-color: rgba(3, 169, 244, 0.12) !important;
-  color: #0288D1 !important;
-  font-weight: 700 !important;
-}
-
-.sidebar-brand-header {
-  height: 60px;
-}
-
-.custom-bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 56px;
-  z-index: 1000;
-  background: #ffffff;
-}
-
-.nav-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  color: #64748b;
-  padding: 4px 1px;
-  transition: all 0.15s ease;
-}
-
-.nav-item-active {
-  color: #1867c0 !important;
-  font-weight: 800;
-}
-
-.nav-label {
-  white-space: nowrap;
-  font-size: 10px;
-  line-height: 1;
-  margin-top: 3px;
-  letter-spacing: -0.3px;
-}
-
 /* Subtle, non-intrusive glow animation for streak at risk */
 .streak-at-risk {
   border-width: 1.5px !important;
