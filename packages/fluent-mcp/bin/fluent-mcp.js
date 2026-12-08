@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { installFluentMcp } from '../src/install.js'
-import { startStdioServer } from '../src/server.js'
+import { installFluentMcp, loadSavedEnv } from '../src/install.js'
+import { executeTool, startStdioServer } from '../src/server.js'
 
 const args = process.argv.slice(2)
 
@@ -25,6 +25,19 @@ if (args[0] === 'install') {
   for (const line of lines) {
     console.log(`${dryRun ? '[DRY RUN] ' : ''}${line}`)
   }
+} else if (args[0] === 'call') {
+  const toolName = args[1]
+  if (!toolName) {
+    console.error('Usage: fluent-mcp call <tool_name> [json_args]')
+    process.exit(1)
+  }
+  const savedEnv = await loadSavedEnv()
+  for (const [k, v] of Object.entries(savedEnv)) {
+    if (!process.env[k] && v) process.env[k] = String(v)
+  }
+  const parsedArgs = args[2] ? JSON.parse(args[2]) : {}
+  const result = await executeTool(toolName, parsedArgs)
+  console.log(JSON.stringify(result, null, 2))
 } else {
   await startStdioServer()
 }

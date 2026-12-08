@@ -105,3 +105,18 @@ export async function installFluentMcp({
   }
   return summary
 }
+
+export async function loadSavedEnv(homeDir = os.homedir()) {
+  const paths = targetPaths(homeDir)
+  for (const target of ['antigravity', 'claude', 'cursor']) {
+    try {
+      const raw = await readFile(paths[target].mcp, 'utf8')
+      const data = JSON.parse(raw)
+      const env = data?.mcpServers?.['fluent-mcp']?.env
+      if (env && typeof env === 'object') return env
+    } catch {
+      // Ignore missing or unreadable config files
+    }
+  }
+  return {}
+}

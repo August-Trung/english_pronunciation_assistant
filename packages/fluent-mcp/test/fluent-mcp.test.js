@@ -5,8 +5,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { FluentClient } from '../src/client.js'
 import { extractDocumentText } from '../src/documents.js'
-import { installFluentMcp } from '../src/install.js'
-import { createFluentMcpServer } from '../src/server.js'
+import { installFluentMcp, loadSavedEnv } from '../src/install.js'
+import { createFluentMcpServer, executeTool } from '../src/server.js'
 import { getWorksheetSchemaPayload, validateWorksheet } from '../src/worksheet.js'
 
 test('extractDocumentText reads txt and md files', async () => {
@@ -127,4 +127,20 @@ test('installFluentMcp writes npx config and copies skill', async () => {
 test('createFluentMcpServer instantiates cleanly', () => {
   const srv = createFluentMcpServer()
   assert.ok(srv)
+})
+
+test('executeTool supports fluent_help, fluent_prompt, and loadSavedEnv', async () => {
+  const help = await executeTool('fluent_help')
+  assert.equal(help.total_tools, 13)
+  const prompts = await executeTool('fluent_prompt', { category: 'listening' })
+  assert.ok(prompts.listening.prompt)
+
+  const home = await mkdtemp(path.join(os.tmpdir(), 'fluent-env-'))
+  try {
+    await installFluentMcp({ targets: ['antigravity'], email: 'a@b.com', homeDir: home })
+    const saved = await loadSavedEnv(home)
+    assert.equal(saved.FLUENT_EMAIL, 'a@b.com')
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
 })
