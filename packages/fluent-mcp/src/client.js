@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export const DEFAULT_BACKEND_URL = 'https://aorse-fluent-english-backend.hf.space'
+export const DEFAULT_BACKEND_URL = 'https://agrse-fluent-english-backend.hf.space'
 
 export class FluentClient {
   constructor({

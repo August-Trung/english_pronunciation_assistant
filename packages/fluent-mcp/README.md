@@ -2,7 +2,7 @@
 
 Official **FLUENT Educator MCP Server & Skill Installer** for **Antigravity**, **Codex**, **Claude Code**, and **Cursor**.
 
-Allows English teachers to drop `.pdf`, `.docx`, `.txt`, or images into any AI Agent and publish validated listening worksheets, speaking/shadowing assignments, picture tasks, and vocabulary flashcards directly to **FLUENT** (`https://aorse-fluent-english-backend.hf.space`).
+Allows English teachers to drop `.pdf`, `.docx`, `.txt`, or images into any AI Agent and publish validated listening worksheets, speaking/shadowing assignments, picture tasks, and vocabulary flashcards directly to **FLUENT** (`https://agrse-fluent-english-backend.hf.space`).
 
 ---
 

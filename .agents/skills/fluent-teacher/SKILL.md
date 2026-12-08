@@ -50,5 +50,5 @@ You are helping an English teacher create primary-school (Grades 1–5) learning
 
 ## Zero-Install Remote MCP Endpoint
 Teachers who do not install Python locally can connect any MCP-capable client directly to:
-- URL: `https://aorse-fluent-english-backend.hf.space/mcp`
+- URL: `https://agrse-fluent-english-backend.hf.space/mcp`
 - Header: `Authorization: Bearer <educator_jwt>`

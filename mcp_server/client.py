@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-DEFAULT_BACKEND_URL = "https://aorse-fluent-english-backend.hf.space"
+DEFAULT_BACKEND_URL = "https://agrse-fluent-english-backend.hf.space"
 
 
 class FluentApiError(RuntimeError):

@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_SOURCE = REPO_ROOT / ".agents" / "skills" / "fluent-teacher"
-DEFAULT_BACKEND_URL = "https://aorse-fluent-english-backend.hf.space"
+DEFAULT_BACKEND_URL = "https://agrse-fluent-english-backend.hf.space"
 
 
 def build_mcp_entry(backend_url: str, email: str = "", password: str = "") -> dict:
