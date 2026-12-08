@@ -152,3 +152,95 @@ async def test_fluent_api_client_missing_creds_raises() -> None:
     client = FluentApiClient(backend_url="https://example.test", email="", password="", token="")
     with pytest.raises(FluentApiError):
         await client.list_classes()
+
+
+def test_installer_writes_json_and_codex_configs(tmp_path: Path) -> None:
+    from mcp_server.install import install
+
+    summary = install(
+        targets=["antigravity", "codex", "claude", "cursor"],
+        backend_url="https://example.test",
+        email="teacher@fluent.edu.vn",
+        install_skill=True,
+        dry_run=False,
+        home_dir=tmp_path,
+    )
+    assert len(summary) == 8
+
+    ag_cfg = json.loads((tmp_path / ".gemini" / "antigravity" / "mcp_config.json").read_text(encoding="utf-8"))
+    assert "fluent-mcp" in ag_cfg["mcpServers"]
+    assert ag_cfg["mcpServers"]["fluent-mcp"]["env"]["FLUENT_EMAIL"] == "teacher@fluent.edu.vn"
+    assert (tmp_path / ".gemini" / "config" / "skills" / "fluent-teacher" / "SKILL.md").exists()
+
+    codex_cfg = (tmp_path / ".codex" / "config.toml").read_text(encoding="utf-8")
+    assert "[mcp_servers.fluent-mcp]" in codex_cfg
+    assert (tmp_path / ".agents" / "skills" / "fluent-teacher" / "SKILL.md").exists()
+
+
+@pytest.mark.anyio
+async def test_mcp_stdio_end_to_end_roundtrip(tmp_path: Path) -> None:
+    import sys
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    lesson_docx = tmp_path / "grade4_listening.docx"
+    doc = docx.Document()
+    doc.add_heading("Unit 2: My Favorite Animals", level=1)
+    doc.add_paragraph("Tom likes elephants because they are big and friendly.")
+    doc.save(str(lesson_docx))
+
+    repo_root = str(Path(__file__).resolve().parent.parent.parent)
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "mcp_server.server"],
+        cwd=repo_root,
+    )
+
+    async with stdio_client(params) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools_res = await session.list_tools()
+            tool_names = {t.name for t in tools_res.tools}
+            assert {
+                "fluent_whoami",
+                "fluent_login",
+                "fluent_list_classes",
+                "fluent_get_class_gradebook",
+                "fluent_extract_document",
+                "fluent_get_worksheet_schema",
+                "fluent_validate_worksheet",
+                "fluent_create_assignment",
+                "fluent_create_flashcard_deck",
+                "fluent_post_announcement",
+            }.issubset(tool_names)
+
+            extracted = await session.call_tool("fluent_extract_document", {"file_path": str(lesson_docx)})
+            extracted_json = json.loads(extracted.content[0].text)
+            assert "Tom likes elephants" in extracted_json["text"]
+
+            schema_res = await session.call_tool("fluent_get_worksheet_schema", {"exercise_types": ["listen_and_circle"]})
+            schema_json = json.loads(schema_res.content[0].text)
+            assert schema_json["selected_types"] == ["listen_and_circle"]
+
+            validated = await session.call_tool(
+                "fluent_validate_worksheet",
+                {
+                    "worksheet_json": {
+                        "title": "Unit 2 Listening",
+                        "exercises": [
+                            {
+                                "id": "q1",
+                                "type": "listen_and_circle",
+                                "instruction": "Listen and circle the animal Tom likes.",
+                                "audio_text": "Tom likes elephants because they are big and friendly.",
+                                "question_text": "Which animal does Tom like?",
+                                "options": ["lions", "elephants", "monkeys"],
+                                "correct_answer": "elephants",
+                                "points": 2,
+                            }
+                        ],
+                    }
+                },
+            )
+            val_json = json.loads(validated.content[0].text)
+            assert val_json["valid"] is True
