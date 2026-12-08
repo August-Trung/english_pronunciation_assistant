@@ -995,9 +995,9 @@
     </v-dialog>
 
     <!-- Modal: Edit Assignment (Full feature parity with Create Assignment) -->
-    <v-dialog v-model="showEditAssignmentModal" :max-width="editAsgType === 'picture' || editAsgType === 'worksheet' ? 1050 : 760">
-      <v-card border rounded="lg" class="pa-4 bg-white">
-        <div class="d-flex align-center justify-space-between mb-3 border-b pb-2">
+    <v-dialog v-model="showEditAssignmentModal" :persistent="isGeneratingEditExercises" fullscreen transition="dialog-bottom-transition">
+      <v-card rounded="0" class="assignment-editor-card bg-white">
+        <div class="assignment-editor-toolbar d-flex align-center justify-space-between flex-wrap ga-2 border-b">
           <div class="text-subtitle-1 font-weight-black text-primary d-flex align-center ga-2">
             <v-icon color="primary">mdi-pencil</v-icon>
             <span>Edit Homework Assignment</span>
@@ -1014,14 +1014,22 @@
               </v-icon>
               {{ editAsgType === 'worksheet' ? 'Dynamic Vocab Worksheet' : (editAsgType === 'picture' ? 'Describe Picture' : 'Sentence Reading') }}
             </v-chip>
-            <v-btn icon="mdi-close" variant="text" size="small" @click="showEditAssignmentModal = false" />
+        <div class="d-flex align-center ga-2">
+
+          <v-btn variant="outlined" color="grey" class="text-none font-weight-bold" :disabled="isGeneratingEditExercises" @click="showEditAssignmentModal = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" class="text-none font-weight-bold" :loading="isUpdatingAsg" :disabled="isGeneratingEditExercises" @click="submitEditAssignment">
+            Save Changes
+          </v-btn>
+        </div>
+            <v-btn icon="mdi-close" variant="text" size="small" :disabled="isGeneratingEditExercises" @click="showEditAssignmentModal = false" />
           </div>
         </div>
 
+        <div class="assignment-editor-content">
         <!-- Format Switcher -->
-        <div class="mb-3">
+        <div v-show="editAsgType !== 'worksheet' || editWorksheetTab === 'settings'" class="mb-3">
           <div class="text-caption font-weight-bold text-grey mb-1">Homework Format:</div>
-          <v-btn-toggle v-model="editAsgType" mandatory color="primary" density="comfortable" class="w-100 border">
+          <v-btn-toggle v-model="editAsgType" :disabled="isGeneratingEditExercises" mandatory color="primary" density="comfortable" class="w-100 border">
             <v-btn value="sentence" class="flex-grow-1 text-none font-weight-bold" prepend-icon="mdi-waveform">
               Sentence Reading
             </v-btn>
@@ -1216,20 +1224,27 @@
 
         <!-- Branch 3: Dynamic Vocab Worksheet -->
         <div v-else-if="editAsgType === 'worksheet'" class="mb-3">
-          <v-alert
-            density="compact"
-            color="indigo-lighten-5"
-            class="text-indigo-darken-3 border border-indigo-200 mb-3"
-            icon="mdi-auto-fix"
-            variant="flat"
-          >
-            <div class="text-caption font-weight-bold">
-              AI Dynamic Worksheet: Edit vocabulary words, adjust exercise formats, re-generate with AI, or directly customize each interactive question below.
-            </div>
-          </v-alert>
+          <v-tabs v-model="editWorksheetTab" color="primary" class="mb-5 border-b">
+            <v-tab value="questions" :disabled="isGeneratingEditExercises" class="text-none" prepend-icon="mdi-format-list-checks">Questions ({{ worksheetQuestionCount(editGeneratedExercises) }})</v-tab>
+            <v-tab value="settings" class="text-none" prepend-icon="mdi-creation">AI Settings</v-tab>
+          </v-tabs>
+          <div v-show="editWorksheetTab === 'settings'">
 
+
+          <v-alert v-if="worksheetService && !worksheetService.ready" :type="worksheetService.ready ? 'info' : 'warning'" variant="tonal" class="mb-3" density="compact">
+            <div class="d-flex align-center justify-space-between flex-wrap ga-2"><span>{{ worksheetService.message }}</span><v-btn size="small" variant="text" class="text-none" @click="checkWorksheetService">Check Again</v-btn></div>
+          </v-alert>
+          <v-alert v-if="editGenerationError" :type="editGenerationError.kind || 'error'" variant="tonal" class="mb-4">
+            <div>{{ editGenerationError.message }}</div>
+            <ul v-if="editGenerationError.issues.length" class="mt-2 pl-5"><li v-for="(issue, index) in editGenerationError.issues" :key="index">{{ issue.message }}</li></ul>
+          </v-alert>
+          <v-alert v-if="isGeneratingEditExercises" type="info" variant="tonal" class="mb-4" role="status">
+            <div class="d-flex align-center justify-space-between flex-wrap ga-2"><span>{{ editGenerationStage }}</span><v-btn size="small" variant="text" class="text-none" @click="cancelWorksheetGeneration('edit')">Cancel Generation</v-btn></div>
+            <WorksheetGenerationTiming :formats="editAsgSelectedExerciseTypes" :running="true" />
+          </v-alert>
           <!-- Vocabulary Input -->
           <v-textarea
+            :disabled="isGeneratingEditExercises"
             v-model="editAsgVocabText"
             label="Target Vocabulary Words (comma or newline separated):"
             placeholder="e.g. apple, banana, orange, grape, watermelon"
@@ -1238,31 +1253,34 @@
             rows="2"
             class="mb-2"
             prepend-inner-icon="mdi-format-list-bulleted"
-            hint="Enter key vocabulary words pupils need to master."
+            :hint="`${parseWorksheetVocabulary(editAsgVocabText).length} vocabulary items recognised. Commas and new lines separate items; phrases stay together.`"
             persistent-hint
           />
 
-          <!-- Target Model Question for Q&A Tasks -->
-          <v-text-field
+          <!-- Sentence patterns for all worksheet formats -->
+          <v-textarea
+            :disabled="isGeneratingEditExercises"
             v-model="editAsgCustomQuestion"
-            label="Target Model Question(s) / Dialogue Prompt (Optional):"
-            placeholder="e.g. What do you do? (or multiple: What do you do?, What does he do at the weekend?)"
+            label="Target Sentence Patterns (Optional)"
+            placeholder="What do you do after school? — I ...&#10;Do you like ...? — Yes, I do. / No, I don't.&#10;There is a ... / There are ..."
+            rows="3"
+            auto-grow
             variant="outlined"
             density="compact"
-            prepend-inner-icon="mdi-chat-question-outline"
-            :disabled="!editAsgSelectedExerciseTypes.includes('answer_the_question')"
-            hint="Enter 1 or multiple questions (comma-separated). AI will naturally contextualize time frames for realistic dialogues."
+            prepend-inner-icon="mdi-text-box-outline"
+            hint="Enter one pattern per line. Applies to all selected exercise formats together with your vocabulary. Use ... or {word} for a vocabulary slot."
             persistent-hint
             class="mb-3"
           />
 
-          <!-- Grade Level & Accent Selector -->
-          <v-row dense class="mb-2">
+          <!-- Grade Level (1-12) & Accent Selector -->
+          <v-row dense class="mb-3 mt-1">
             <v-col cols="12" sm="6">
               <v-select
+                :disabled="isGeneratingEditExercises"
                 v-model="editAsgGradeLevel"
-                :items="['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Secondary']"
-                label="Pupil Grade Level:"
+                :items="['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']"
+                label="Grade Level (1–12):"
                 variant="outlined"
                 density="compact"
                 prepend-inner-icon="mdi-school"
@@ -1363,17 +1381,22 @@
               class="text-none font-weight-bold mt-2"
               prepend-icon="mdi-creation"
               :loading="isGeneratingEditExercises"
+              :disabled="worksheetService?.ready === false"
               @click="generateWorksheetAIForEdit"
             >
-              Re-generate {{ editAsgSelectedExerciseTypes.length }} Exercises with AI
+              Re-generate {{ worksheetGenerationCount(editAsgSelectedExerciseTypes) }} Questions ({{ editAsgSelectedExerciseTypes.length }} Formats) with AI
             </v-btn>
+            <WorksheetGenerationTiming v-if="!isGeneratingEditExercises" :formats="editAsgSelectedExerciseTypes" />
           </div>
 
+          </div>
+          <div v-show="editWorksheetTab === 'questions'" :inert="isGeneratingEditExercises || undefined">
+          <v-alert v-if="editGenerationWarnings.length" type="warning" variant="tonal" class="mb-3"><div v-for="(warning, index) in editGenerationWarnings" :key="index">{{ warning }}</div></v-alert>
           <!-- Preview & Edit Exercises -->
           <div v-if="editGeneratedExercises.length" class="mb-3">
             <div class="d-flex align-center justify-space-between mb-2">
               <span class="text-subtitle-2 font-weight-black text-secondary">
-                Worksheet Questions ({{ editGeneratedExercises.length }} questions):
+                Worksheet Questions ({{ worksheetQuestionCount(editGeneratedExercises) }} questions):
               </span>
               <div class="d-flex align-center ga-1">
                 <v-chip size="x-small" color="success" variant="flat" class="font-weight-bold">
@@ -1392,20 +1415,37 @@
               </div>
             </div>
 
-            <div class="d-flex flex-column ga-3" style="max-height: 520px; overflow-y: auto; overflow-x: hidden; padding-right: 6px;">
+            <div class="d-flex flex-column ga-3">
+              <details v-for="(ex, index) in editGeneratedExercises" :key="ex.id || index" name="edit-worksheet-questions" class="worksheet-question" :class="{'worksheet-question-warning': ex.has_warning || (ex.review_issues && ex.review_issues.length)}">
+                <summary class="worksheet-question-summary">
+                  <span class="text-caption text-grey-darken-1">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <span class="worksheet-question-title">{{ ex.question_text || ex.instruction || 'New Question' }}</span>
+                  <v-chip v-if="ex.has_warning || (ex.review_issues && ex.review_issues.length)" size="x-small" color="error" variant="flat" prepend-icon="mdi-alert-circle">Needs Review</v-chip>
+                  <v-chip size="small" :color="exerciseCategory(ex.type).color" variant="tonal">{{ formatExerciseTypeName(ex.type) }}</v-chip>
+                  <v-icon class="worksheet-question-chevron" size="small">mdi-chevron-down</v-icon>
+                </summary>
               <v-card
-                v-for="(ex, index) in editGeneratedExercises"
-                :key="ex.id || index"
                 variant="outlined"
                 class="pa-3 bg-white flex-shrink-0"
                 style="flex-shrink: 0;"
               >
+                <v-alert
+                  v-if="ex.has_warning || (ex.review_issues && ex.review_issues.length)"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-3 border border-warning"
+                >
+                  <div class="text-caption font-weight-bold">
+                    Teacher Review Note: {{ (ex.review_issues && ex.review_issues[0]) || 'AI flagged this question for review. You can customize it directly below.' }}
+                  </div>
+                </v-alert>
                 <div class="d-flex align-center justify-space-between mb-2">
                   <div class="d-flex align-center ga-1 flex-wrap">
-                    <v-chip size="x-small" color="primary" variant="flat" class="font-weight-black">
+                    <v-chip size="x-small" :color="exerciseCategory(ex.type).color" variant="flat" class="font-weight-black">
                       #{{ index + 1 }}
                     </v-chip>
-                    <v-chip size="x-small" color="grey-darken-3" variant="outlined" class="font-weight-bold bg-grey-lighten-5">
+                    <v-chip size="small" :color="exerciseCategory(ex.type).color" :prepend-icon="exerciseCategory(ex.type).icon" variant="flat" class="font-weight-bold">
                       {{ formatExerciseTypeName(ex.type) }}
                     </v-chip>
                     <v-btn
@@ -1466,9 +1506,20 @@
                   class="mb-2 bg-indigo-lighten-5"
                 />
 
+                <v-textarea
+                  v-if="ex.passage_text != null"
+                  v-model="ex.passage_text"
+                  label="Reading Passage"
+                  rows="2"
+                  auto-grow
+                  variant="outlined"
+                  density="compact"
+                  class="mb-2"
+                  hide-details
+                />
                 <!-- Question or Context text -->
                 <v-text-field
-                  v-if="ex.question_text"
+                  v-if="ex.question_text != null"
                   v-model="ex.question_text"
                   label="Question / Context Sentence:"
                   density="compact"
@@ -1477,6 +1528,9 @@
                   class="mb-2"
                 />
 
+                <v-text-field v-if="ex.type === 'write_the_missing_word'" v-model="ex.hint" label="Spelling Hint (Optional)" density="compact" variant="outlined" hide-details class="mb-2" />
+                <WorksheetImageEditor :exercise="ex" :backend-url="props.backendUrl" :auth-headers="getTeacherAuthHeaders" @change="patch => Object.assign(ex, patch)" />
+                <WorksheetReadingTaskEditor v-if="isPassageReadingTask(ex)" :exercise="ex" @change="patch => Object.assign(ex, patch)" />
                 <!-- Options display if any -->
                 <div v-if="ex.options && ex.options.length" class="d-flex flex-wrap ga-1 my-2 align-center">
                   <span class="text-caption text-grey-darken-2 font-weight-bold mr-1">Options:</span>
@@ -1493,7 +1547,7 @@
                 </div>
 
                 <!-- Correct Answer Display & Editor -->
-                <div class="d-flex align-center ga-2 mt-2 pt-2 border-t">
+                <div v-if="!isPassageReadingTask(ex)" class="d-flex align-center ga-2 mt-2 pt-2 border-t">
                   <span class="text-caption font-weight-bold text-success">Key:</span>
                   <v-text-field
                     :model-value="typeof ex.correct_answer === 'object' ? JSON.stringify(ex.correct_answer) : ex.correct_answer"
@@ -1505,16 +1559,23 @@
                     @update:model-value="val => ex.correct_answer = val"
                   />
                 </div>
+                <div class="d-flex justify-end mt-3">
+                  <v-btn variant="tonal" color="primary" size="small" class="text-none" @click="closeWorksheetQuestion">Done</v-btn>
+                </div>
               </v-card>
+              </details>
             </div>
           </div>
           <div v-else class="text-center pa-4 border rounded bg-grey-lighten-5 mb-3 text-caption text-grey-darken-2">
-            No exercises yet. Click "Re-generate Exercises with AI" above to generate questions from your vocabulary!
+            <p class="mb-3">No questions yet. Open AI Settings to generate your worksheet.</p>
+            <v-btn variant="tonal" color="primary" class="text-none" @click="editWorksheetTab = 'settings'">Open AI Settings</v-btn>
+          </div>
           </div>
         </div>
 
         <!-- Due Date -->
         <v-text-field
+          v-show="editAsgType !== 'worksheet' || editWorksheetTab === 'settings'"
           v-model="editAsgDueDate"
           type="date"
           label="Due Date (Optional):"
@@ -1525,13 +1586,8 @@
           prepend-inner-icon="mdi-calendar-clock"
         />
 
-        <v-card-actions class="px-0 pb-0 border-t pt-2">
-          <v-spacer />
-          <v-btn variant="outlined" color="grey" class="text-none font-weight-bold" @click="showEditAssignmentModal = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" class="text-none font-weight-bold" :loading="isUpdatingAsg" @click="submitEditAssignment">
-            Save Assignment
-          </v-btn>
-        </v-card-actions>
+
+        </div>
       </v-card>
     </v-dialog>
 
@@ -1584,9 +1640,9 @@
       </v-card>
     </v-dialog>
     <!-- Modal: 1-Click Assignment Creation with AI Picture Speaking & Sentence -->
-    <v-dialog v-model="showCreateAssignmentModal" :max-width="newAsgType === 'picture' || newAsgType === 'worksheet' ? 1100 : 760">
-      <v-card border rounded="lg" class="pa-4 bg-white">
-        <div class="d-flex align-center justify-space-between mb-3 border-b pb-2">
+    <v-dialog v-model="showCreateAssignmentModal" :persistent="isGeneratingExercises" fullscreen transition="dialog-bottom-transition">
+      <v-card rounded="0" class="assignment-editor-card bg-white">
+        <div class="assignment-editor-toolbar d-flex align-center justify-space-between flex-wrap ga-2 border-b">
           <div class="d-flex align-center ga-2">
             <v-avatar color="purple-lighten-5" size="36">
               <v-icon color="purple-darken-3">mdi-send</v-icon>
@@ -1601,17 +1657,25 @@
               size="small"
               variant="text"
               color="amber-darken-3"
-              title="Xem hướng dẫn giao bài tập"
+              title="View assignment guidance"
               @click="replayAssignmentModalTour"
             />
-            <v-btn icon="mdi-close" variant="text" size="small" @click="showCreateAssignmentModal = false" />
+        <div class="d-flex align-center ga-2">
+
+          <v-btn variant="outlined" color="grey" class="text-none font-weight-bold" :disabled="isGeneratingExercises" @click="showCreateAssignmentModal = false">Cancel</v-btn>
+          <v-btn id="tour-asg-submit-btn" color="secondary" variant="flat" class="text-none font-weight-bold" :loading="isCreatingAsg" :disabled="isGeneratingAsgPicture || (newAsgType === 'picture' && !newAsgImageUrl) || (newAsgType === 'worksheet' && (!generatedExercises.length || isGeneratingExercises))" @click="submitCreateAssignment">
+            Assign Homework
+          </v-btn>
+        </div>
+            <v-btn icon="mdi-close" variant="text" size="small" :disabled="isGeneratingExercises" @click="showCreateAssignmentModal = false" />
           </div>
         </div>
 
+        <div class="assignment-editor-content">
         <!-- Format Switcher -->
-        <div class="mb-3">
+        <div v-show="newAsgType !== 'worksheet' || createWorksheetTab === 'settings'" class="mb-3">
           <div class="text-caption font-weight-bold text-grey mb-1">Homework Format:</div>
-          <v-btn-toggle id="tour-asg-format-switcher" v-model="newAsgType" mandatory color="primary" density="comfortable" class="w-100 border">
+          <v-btn-toggle id="tour-asg-format-switcher" v-model="newAsgType" :disabled="isGeneratingExercises" mandatory color="primary" density="comfortable" class="w-100 border">
             <v-btn value="sentence" class="flex-grow-1 text-none font-weight-bold" prepend-icon="mdi-waveform">
               Sentence Reading
             </v-btn>
@@ -1880,21 +1944,28 @@
 
         <!-- Branch 3: Dynamic Vocab Worksheet -->
         <div v-else-if="newAsgType === 'worksheet'">
-          <v-alert
-            density="compact"
-            color="indigo-lighten-5"
-            class="text-indigo-darken-3 border border-indigo-200 mb-3"
-            icon="mdi-auto-fix"
-            variant="flat"
-          >
-            <div class="text-caption font-weight-bold">
-              AI Dynamic Worksheet: Enter your target vocabulary list, pick exercise formats, and AI will construct auto-graded pedagogical exercises with British English voice.
-            </div>
-          </v-alert>
+          <v-tabs v-model="createWorksheetTab" color="primary" class="mb-5 border-b">
+            <v-tab value="questions" :disabled="isGeneratingExercises" class="text-none" prepend-icon="mdi-format-list-checks">Questions ({{ worksheetQuestionCount(generatedExercises) }})</v-tab>
+            <v-tab value="settings" class="text-none" prepend-icon="mdi-creation">AI Settings</v-tab>
+          </v-tabs>
+          <div v-show="createWorksheetTab === 'settings'">
 
+
+          <v-alert v-if="worksheetService && !worksheetService.ready" :type="worksheetService.ready ? 'info' : 'warning'" variant="tonal" class="mb-3" density="compact">
+            <div class="d-flex align-center justify-space-between flex-wrap ga-2"><span>{{ worksheetService.message }}</span><v-btn size="small" variant="text" class="text-none" @click="checkWorksheetService">Check Again</v-btn></div>
+          </v-alert>
+          <v-alert v-if="createGenerationError" :type="createGenerationError.kind || 'error'" variant="tonal" class="mb-4">
+            <div>{{ createGenerationError.message }}</div>
+            <ul v-if="createGenerationError.issues.length" class="mt-2 pl-5"><li v-for="(issue, index) in createGenerationError.issues" :key="index">{{ issue.message }}</li></ul>
+          </v-alert>
+          <v-alert v-if="isGeneratingExercises" type="info" variant="tonal" class="mb-4" role="status">
+            <div class="d-flex align-center justify-space-between flex-wrap ga-2"><span>{{ createGenerationStage }}</span><v-btn size="small" variant="text" class="text-none" @click="cancelWorksheetGeneration('create')">Cancel Generation</v-btn></div>
+            <WorksheetGenerationTiming :formats="newAsgSelectedExerciseTypes" :running="true" />
+          </v-alert>
           <!-- Vocabulary Input -->
           <v-textarea
             id="tour-asg-vocab-input"
+            :disabled="isGeneratingExercises"
             v-model="newAsgVocabText"
             label="Target Vocabulary Words (comma or newline separated):"
             placeholder="e.g. apple, banana, orange, grape, watermelon"
@@ -1903,31 +1974,34 @@
             rows="2"
             class="mb-2"
             prepend-inner-icon="mdi-format-list-bulleted"
-            hint="Enter key vocabulary words pupils need to master."
+            :hint="`${parseWorksheetVocabulary(newAsgVocabText).length} vocabulary items recognised. Commas and new lines separate items; phrases stay together.`"
             persistent-hint
           />
 
-          <!-- Target Model Question for Q&A Tasks -->
-          <v-text-field
+          <!-- Sentence patterns for all worksheet formats -->
+          <v-textarea
+            :disabled="isGeneratingExercises"
             v-model="newAsgCustomQuestion"
-            label="Target Model Question(s) / Dialogue Prompt (Optional):"
-            placeholder="e.g. What do you do? (or multiple: What do you do?, What does he do at the weekend?)"
+            label="Target Sentence Patterns (Optional)"
+            placeholder="What do you do after school? — I ...&#10;Do you like ...? — Yes, I do. / No, I don't.&#10;There is a ... / There are ..."
+            rows="3"
+            auto-grow
             variant="outlined"
             density="compact"
-            prepend-inner-icon="mdi-chat-question-outline"
-            :disabled="!newAsgSelectedExerciseTypes.includes('answer_the_question')"
-            hint="Enter 1 or multiple questions (comma-separated). AI will naturally contextualize time frames for realistic dialogues."
+            prepend-inner-icon="mdi-text-box-outline"
+            hint="Enter one pattern per line. Applies to all selected exercise formats together with your vocabulary. Use ... or {word} for a vocabulary slot."
             persistent-hint
             class="mb-3"
           />
 
-          <!-- Grade Level & Accent Selector (British English priority) -->
-          <v-row id="tour-asg-settings-row" dense class="mb-2">
+          <!-- Grade Level (1-12) & Accent Selector (British English priority) -->
+          <v-row id="tour-asg-settings-row" dense class="mb-3 mt-1">
             <v-col cols="12" sm="6">
               <v-select
+                :disabled="isGeneratingExercises"
                 v-model="newAsgGradeLevel"
-                :items="['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Secondary']"
-                label="Pupil Grade Level:"
+                :items="['Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']"
+                label="Grade Level (1–12):"
                 variant="outlined"
                 density="compact"
                 prepend-inner-icon="mdi-school"
@@ -2020,6 +2094,7 @@
               </v-chip>
             </div>
 
+            <p class="text-caption text-grey-darken-2 mt-2 mb-1">Read & Circle creates one passage with 5 True/False statements. Other formats create 3 questions each.</p>
             <!-- AI Generate Action Button -->
             <v-btn
               id="tour-asg-generate-btn"
@@ -2029,37 +2104,63 @@
               class="text-none font-weight-bold mt-2"
               prepend-icon="mdi-creation"
               :loading="isGeneratingExercises"
+              :disabled="worksheetService?.ready === false"
               @click="generateWorksheetAI"
             >
-              Generate {{ newAsgSelectedExerciseTypes.length }} Exercises with AI
+              Generate {{ worksheetGenerationCount(newAsgSelectedExerciseTypes) }} Questions ({{ newAsgSelectedExerciseTypes.length }} Formats) with AI
             </v-btn>
+            <WorksheetGenerationTiming v-if="!isGeneratingExercises" :formats="newAsgSelectedExerciseTypes" />
           </div>
 
+          </div>
+          <div v-show="createWorksheetTab === 'questions'" :inert="isGeneratingExercises || undefined">
+          <v-alert v-if="createGenerationWarnings.length" type="warning" variant="tonal" class="mb-3"><div v-for="(warning, index) in createGenerationWarnings" :key="index">{{ warning }}</div></v-alert>
           <!-- Preview & Edit Generated Exercises -->
+          <div v-if="!generatedExercises.length" class="text-center pa-8 border rounded mb-3">
+            <p class="text-body-2 mb-3">Start by choosing your vocabulary and exercise formats.</p>
+            <v-btn color="primary" variant="tonal" class="text-none" @click="createWorksheetTab = 'settings'">Open AI Settings</v-btn>
+          </div>
           <div v-if="generatedExercises.length" class="mb-3">
             <div class="d-flex align-center justify-space-between mb-2">
               <span class="text-subtitle-2 font-weight-black text-secondary">
-                Preview & Edit Exercises ({{ generatedExercises.length }} questions):
+                Preview & Edit Exercises ({{ worksheetQuestionCount(generatedExercises) }} questions):
               </span>
               <v-chip size="x-small" color="success" variant="flat" class="font-weight-bold">
                 Auto-Grading Ready
               </v-chip>
             </div>
 
-            <div class="d-flex flex-column ga-3" style="max-height: 520px; overflow-y: auto; overflow-x: hidden; padding-right: 6px;">
+            <div class="d-flex flex-column ga-3">
+              <details v-for="(ex, index) in generatedExercises" :key="ex.id || index" name="create-worksheet-questions" class="worksheet-question" :class="{'worksheet-question-warning': ex.has_warning || (ex.review_issues && ex.review_issues.length)}">
+                <summary class="worksheet-question-summary">
+                  <span class="text-caption text-grey-darken-1">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <span class="worksheet-question-title">{{ ex.question_text || ex.instruction || 'New Question' }}</span>
+                  <v-chip v-if="ex.has_warning || (ex.review_issues && ex.review_issues.length)" size="x-small" color="error" variant="flat" prepend-icon="mdi-alert-circle">Needs Review</v-chip>
+                  <v-chip size="small" :color="exerciseCategory(ex.type).color" variant="tonal">{{ formatExerciseTypeName(ex.type) }}</v-chip>
+                  <v-icon class="worksheet-question-chevron" size="small">mdi-chevron-down</v-icon>
+                </summary>
               <v-card
-                v-for="(ex, index) in generatedExercises"
-                :key="ex.id || index"
                 variant="outlined"
                 class="pa-3 bg-white flex-shrink-0"
                 style="flex-shrink: 0;"
               >
+                <v-alert
+                  v-if="ex.has_warning || (ex.review_issues && ex.review_issues.length)"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-3 border border-warning"
+                >
+                  <div class="text-caption font-weight-bold">
+                    Teacher Review Note: {{ (ex.review_issues && ex.review_issues[0]) || 'AI flagged this question for review. You can customize it directly below.' }}
+                  </div>
+                </v-alert>
                 <div class="d-flex align-center justify-space-between mb-2">
                   <div class="d-flex align-center ga-1 flex-wrap">
-                    <v-chip size="x-small" color="primary" variant="flat" class="font-weight-black">
+                    <v-chip size="x-small" :color="exerciseCategory(ex.type).color" variant="flat" class="font-weight-black">
                       #{{ index + 1 }}
                     </v-chip>
-                    <v-chip size="x-small" color="grey-darken-3" variant="outlined" class="font-weight-bold bg-grey-lighten-5">
+                    <v-chip size="small" :color="exerciseCategory(ex.type).color" :prepend-icon="exerciseCategory(ex.type).icon" variant="flat" class="font-weight-bold">
                       {{ formatExerciseTypeName(ex.type) }}
                     </v-chip>
                     <v-btn
@@ -2120,9 +2221,20 @@
                   class="mb-2 bg-indigo-lighten-5"
                 />
 
+                <v-textarea
+                  v-if="ex.passage_text != null"
+                  v-model="ex.passage_text"
+                  label="Reading Passage"
+                  rows="2"
+                  auto-grow
+                  variant="outlined"
+                  density="compact"
+                  class="mb-2"
+                  hide-details
+                />
                 <!-- Question or Context text -->
                 <v-text-field
-                  v-if="ex.question_text"
+                  v-if="ex.question_text != null"
                   v-model="ex.question_text"
                   label="Question / Context Sentence:"
                   density="compact"
@@ -2131,6 +2243,9 @@
                   class="mb-2"
                 />
 
+                <v-text-field v-if="ex.type === 'write_the_missing_word'" v-model="ex.hint" label="Spelling Hint (Optional)" density="compact" variant="outlined" hide-details class="mb-2" />
+                <WorksheetImageEditor :exercise="ex" :backend-url="props.backendUrl" :auth-headers="getTeacherAuthHeaders" @change="patch => Object.assign(ex, patch)" />
+                <WorksheetReadingTaskEditor v-if="isPassageReadingTask(ex)" :exercise="ex" @change="patch => Object.assign(ex, patch)" />
                 <!-- Options display if any -->
                 <div v-if="ex.options && ex.options.length" class="d-flex flex-wrap ga-1 my-2 align-center">
                   <span class="text-caption text-grey-darken-2 font-weight-bold mr-1">Options:</span>
@@ -2147,7 +2262,7 @@
                 </div>
 
                 <!-- Correct Answer Display & Editor -->
-                <div class="d-flex align-center ga-2 mt-2 pt-2 border-t">
+                <div v-if="!isPassageReadingTask(ex)" class="d-flex align-center ga-2 mt-2 pt-2 border-t">
                   <span class="text-caption font-weight-bold text-success">Key:</span>
                   <v-text-field
                     :model-value="typeof ex.correct_answer === 'object' ? JSON.stringify(ex.correct_answer) : ex.correct_answer"
@@ -2159,13 +2274,19 @@
                     @update:model-value="val => ex.correct_answer = val"
                   />
                 </div>
+                <div class="d-flex justify-end mt-3">
+                  <v-btn variant="tonal" color="primary" size="small" class="text-none" @click="closeWorksheetQuestion">Done</v-btn>
+                </div>
               </v-card>
+              </details>
             </div>
+          </div>
           </div>
         </div>
 
 
         <v-text-field
+          v-show="newAsgType !== 'worksheet' || createWorksheetTab === 'settings'"
           v-model="newAsgDueDate"
           type="date"
           id="tour-asg-due-date"
@@ -2177,13 +2298,8 @@
           prepend-inner-icon="mdi-calendar-clock"
         />
 
-        <v-card-actions class="px-0 pb-0 border-t pt-2">
-          <v-spacer />
-          <v-btn variant="outlined" color="grey" class="text-none font-weight-bold" @click="showCreateAssignmentModal = false">Cancel</v-btn>
-          <v-btn id="tour-asg-submit-btn" color="secondary" variant="flat" class="text-none font-weight-bold" :loading="isCreatingAsg" :disabled="isGeneratingAsgPicture || (newAsgType === 'picture' && !newAsgImageUrl) || (newAsgType === 'worksheet' && (!generatedExercises.length || isGeneratingExercises))" @click="submitCreateAssignment">
-            Assign Homework
-          </v-btn>
-        </v-card-actions>
+
+        </div>
       </v-card>
     </v-dialog>
 
@@ -2565,10 +2681,15 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AssessmentDialog from './AssessmentDialog.vue'
+import WorksheetImageEditor from './WorksheetImageEditor.vue'
+import WorksheetGenerationTiming from './WorksheetGenerationTiming.vue'
+import WorksheetReadingTaskEditor from './WorksheetReadingTaskEditor.vue'
+import { parseWorksheetVocabulary, parseWorksheetPatterns, requestVerifiedWorksheet } from '@/utils/worksheetGeneration.js'
 import SubmissionEvaluation from './SubmissionEvaluation.vue'
 import { isMyHanhSite, isElementaryGrade, ELEMENTARY_GRADE, mediaUrl } from '@/utils/siteProfile.js'
 import { GRADE_LEVELS } from '@/constants/topics.js'
 import { speakBritishText } from '@/utils/tts.js'
+import { exerciseCategory, isPassageReadingTask, worksheetQuestionCount, worksheetGenerationCount, spaceSpellingWords, balanceLegacyChoices, recordWorksheetDuration } from '@/utils/worksheetPresentation.js'
 import {
   runTour,
   TOUR_KEYS,
@@ -2831,7 +2952,29 @@ const newAsgCustomQuestion = ref('')
 const newAsgGradeLevel = ref('Grade 3')
 const newAsgAccent = ref('en-GB')
 const isGeneratingExercises = ref(false)
+const worksheetService = ref(null)
+const checkWorksheetService = async () => {
+  try {
+    const response = await fetch(`${props.backendUrl}/api/teacher/worksheet/status`, { headers: getTeacherAuthHeaders() })
+    worksheetService.value = response.ok ? await response.json() : { ready: false, message: 'Could not check the AI service. Please try again.' }
+  } catch { worksheetService.value = { ready: false, message: 'Could not connect to the AI service. You can continue editing your draft.' } }
+}
+const createGenerationStage = ref('')
+const editGenerationStage = ref('')
+let createGenerationController = null
+let editGenerationController = null
+const cancelWorksheetGeneration = (mode) => {
+  if (!window.confirm('Cancel worksheet generation? Your current questions will be kept.')) return
+  if (mode === 'create') createGenerationController?.abort()
+  else editGenerationController?.abort()
+}
+const createGenerationWarnings = ref([])
+const editGenerationWarnings = ref([])
+const createGenerationError = ref(null)
+const editGenerationError = ref(null)
 const generatedExercises = ref([])
+const createWorksheetTab = ref('settings')
+const editWorksheetTab = ref('questions')
 
 const listeningFormats = [
   { title: 'Listen & Circle', value: 'listen_and_circle' },
@@ -2844,8 +2987,7 @@ const listeningFormats = [
 const readingFormats = [
   { title: 'Read & Fill in Blank', value: 'read_and_fill_in_the_blank' },
   { title: 'Read & Circle', value: 'read_and_circle' },
-  { title: 'Read & Match', value: 'read_and_match' },
-  { title: 'Read & Number', value: 'read_and_number' }
+  { title: 'Read & Match', value: 'read_and_match' }
 ]
 
 const writingFormats = [
@@ -2862,6 +3004,7 @@ const newAsgSelectedExerciseTypes = ref([
 ])
 
 const toggleExerciseType = (val) => {
+  if (isGeneratingExercises.value) return
   const idx = newAsgSelectedExerciseTypes.value.indexOf(val)
   if (idx > -1) {
     newAsgSelectedExerciseTypes.value.splice(idx, 1)
@@ -2871,6 +3014,7 @@ const toggleExerciseType = (val) => {
 }
 
 const selectAllExerciseTypes = () => {
+  if (isGeneratingExercises.value) return
   newAsgSelectedExerciseTypes.value = [
     ...listeningFormats.map(f => f.value),
     ...readingFormats.map(f => f.value),
@@ -2879,12 +3023,18 @@ const selectAllExerciseTypes = () => {
 }
 
 const selectRecommendedExerciseTypes = () => {
+  if (isGeneratingExercises.value) return
   newAsgSelectedExerciseTypes.value = [
     'listen_and_circle',
     'read_and_fill_in_the_blank',
     'unscramble_words',
     'write_the_missing_word'
   ]
+}
+
+const closeWorksheetQuestion = (event) => {
+  const question = event.currentTarget.closest('details')
+  if (question) question.open = false
 }
 
 const formatExerciseTypeName = (type) => {
@@ -2897,7 +3047,7 @@ const formatExerciseTypeName = (type) => {
     read_and_fill_in_the_blank: 'Read & Fill Blank',
     read_and_circle: 'Read & Circle',
     read_and_match: 'Read & Match',
-    read_and_number: 'Read & Number',
+    read_and_number: 'Read & Number (Legacy)',
     write_the_missing_word: 'Write Missing Word',
     unscramble_words: 'Unscramble Sentence',
     answer_the_question: 'Answer Question'
@@ -2930,82 +3080,44 @@ const moveExercise = (index, delta) => {
 }
 
 const deleteExercise = (index) => {
+  if (!window.confirm('Delete this question from the worksheet?')) return
   generatedExercises.value.splice(index, 1)
 }
 
 
 const generateWorksheetAI = async () => {
-  const vocabList = newAsgVocabText.value
-    .split(/[,;\n]+/)
-    .map(w => w.trim())
-    .filter(Boolean)
-  if (!vocabList.length) {
-    notify('Please enter at least 1 vocabulary word.', 'warning')
+  if (isGeneratingExercises.value) return
+  const vocabulary = parseWorksheetVocabulary(newAsgVocabText.value)
+  if (!vocabulary.length || !newAsgSelectedExerciseTypes.value.length) {
+    createGenerationError.value = { message: 'Enter vocabulary and select at least one exercise format.', issues: [] }
     return
   }
-
-  // Auto-detect question pattern(s) if pasted in vocab list
-  const existingQuestions = (newAsgCustomQuestion.value || '')
-    .split(/[,;\n]+/)
-    .map(q => q.trim())
-    .filter(Boolean)
-  const cleanVocab = []
-  for (const item of vocabList) {
-    if (item.includes('?') || item.includes('-->') || item.includes('->')) {
-      const qMatches = item.match(/([A-Za-z0-9\s,'"\(\)]+\?)/g)
-      if (qMatches) {
-        for (const q of qMatches) {
-          const qTrim = q.trim()
-          if (qTrim && !existingQuestions.includes(qTrim)) {
-            existingQuestions.push(qTrim)
-          }
-        }
-        newAsgCustomQuestion.value = existingQuestions.join(', ')
-        if (!newAsgSelectedExerciseTypes.value.includes('answer_the_question')) {
-          newAsgSelectedExerciseTypes.value.push('answer_the_question')
-        }
-      }
-      const qIdx = item.search(/[A-Z][^?]*\?/)
-      const stripped = qIdx > 0 ? item.substring(0, qIdx).replace(/[\.,;: ]+$/, '').trim() : (item.includes('?') ? '' : item.trim())
-      if (stripped) cleanVocab.push(stripped)
-    } else {
-      cleanVocab.push(item)
-    }
-  }
-  const customQ = newAsgCustomQuestion.value.trim()
-
-    if (!newAsgSelectedExerciseTypes.value.length) {
-    notify('Please select at least 1 exercise format.', 'warning')
-    return
-  }
+  if (generatedExercises.value.length && !window.confirm('Replace the current questions only after a new worksheet passes the AI checks?')) return
   isGeneratingExercises.value = true
+  createGenerationError.value = null
+  createGenerationStage.value = 'Preparing your worksheet…'
+  createGenerationController = new AbortController()
+  const generationStarted = Date.now()
   try {
-    const res = await fetch(`${props.backendUrl}/api/teacher/worksheet/generate`, {
-      method: 'POST',
-      headers: getTeacherAuthHeaders(),
-      body: JSON.stringify({
-        target_vocabulary: cleanVocab.length ? cleanVocab : vocabList,
-        exercise_types: newAsgSelectedExerciseTypes.value,
-        grade_level: newAsgGradeLevel.value,
-        accent: newAsgAccent.value || 'en-GB',
-        title: newAsgTitle.value.trim(),
-        target_question: customQ
-      })
-    })
-        if (!res.ok) {
-      const err = await res.json()
-      throw new Error(err.detail || 'Failed to generate exercises')
-    }
-    const data = await res.json()
-    if (!newAsgTitle.value.trim() && data.title) {
-      newAsgTitle.value = data.title
-    }
-    generatedExercises.value = data.exercises || []
-    notify(`Generated ${generatedExercises.value.length} interactive exercises with AI!`, 'success')
-  } catch (e) {
-    notify(e.message || 'Error generating worksheet.', 'error')
+    const data = await requestVerifiedWorksheet(props.backendUrl, getTeacherAuthHeaders(), {
+      target_vocabulary: vocabulary,
+      exercise_types: [...newAsgSelectedExerciseTypes.value],
+      grade_level: newAsgGradeLevel.value,
+      title: newAsgTitle.value.trim(),
+      sentence_patterns: parseWorksheetPatterns(newAsgCustomQuestion.value),
+    }, createGenerationController.signal, message => { createGenerationStage.value = message })
+    recordWorksheetDuration(newAsgSelectedExerciseTypes.value, (Date.now() - generationStarted) / 1000)
+    // Commit the new draft atomically only after generation and review have passed.
+    createGenerationWarnings.value = Array.isArray(data.generation?.warnings) ? data.generation.warnings.filter(v => typeof v === 'string') : []
+    generatedExercises.value = data.exercises.map(spaceSpellingWords)
+    if (!newAsgTitle.value.trim()) newAsgTitle.value = data.title
+    createWorksheetTab.value = 'questions'
+    notify(`Created ${worksheetQuestionCount(data.exercises)} questions. Please review all questions before assigning.`, 'success')
+  } catch (err) {
+    createGenerationError.value = { message: err.message || 'The worksheet could not be created. Your current worksheet has been kept.', issues: err.issues || [], kind: err.code === 'cancelled' ? 'info' : 'error' }
   } finally {
     isGeneratingExercises.value = false
+    createGenerationController = null
   }
 }
 
@@ -3045,6 +3157,9 @@ const runAssignmentModalTour = () => {
 
 watch(showCreateAssignmentModal, (open) => {
   if (open) {
+    createGenerationError.value = null
+    checkWorksheetService()
+    createWorksheetTab.value = generatedExercises.value.length ? 'questions' : 'settings'
     setTimeout(runAssignmentModalTour, 400)
   }
 })
@@ -3117,7 +3232,7 @@ const handleTeacherUploadImageChange = async (e) => {
     if (!uploadRes.ok) throw new Error('Failed to upload image')
     const uploadData = await uploadRes.json()
     newAsgImageUrl.value = uploadData.image_url
-    
+
     // Call scenario creation with mode=upload
     const topic = newAsgPictureTopic.value.trim() || file.name.replace(/\.[^/.]+$/, '')
     const scRes = await fetch(`${props.backendUrl}/api/picture-practice/create-scenario`, {
@@ -3215,7 +3330,7 @@ const searchClassText = ref('')
 const filteredClasses = computed(() => {
   if (!searchClassText.value?.trim()) return classes.value
   const q = searchClassText.value.toLowerCase().trim()
-  return classes.value.filter(c => 
+  return classes.value.filter(c =>
     (c.name || '').toLowerCase().includes(q) ||
     (c.join_code || '').toLowerCase().includes(q) ||
     (c.grade_level || '').toLowerCase().includes(q)
@@ -3385,7 +3500,7 @@ const handleTeacherEditUploadImageChange = async (e) => {
     if (!uploadRes.ok) throw new Error('Failed to upload image')
     const uploadData = await uploadRes.json()
     editAsgImageUrl.value = uploadData.image_url
-    
+
     const topic = editAsgPictureTopic.value.trim() || editAsgSentence.value.trim() || file.name.replace(/\.[^/.]+$/, '')
     const scRes = await fetch(`${props.backendUrl}/api/picture-practice/create-scenario`, {
       method: 'POST',
@@ -3453,6 +3568,7 @@ const generateAIPictureScenarioForEdit = async () => {
 
 // Worksheet edit helpers
 const toggleEditExerciseType = (val) => {
+  if (isGeneratingEditExercises.value) return
   const idx = editAsgSelectedExerciseTypes.value.indexOf(val)
   if (idx > -1) {
     editAsgSelectedExerciseTypes.value.splice(idx, 1)
@@ -3462,6 +3578,7 @@ const toggleEditExerciseType = (val) => {
 }
 
 const selectAllEditExerciseTypes = () => {
+  if (isGeneratingEditExercises.value) return
   editAsgSelectedExerciseTypes.value = [
     ...listeningFormats.map(f => f.value),
     ...readingFormats.map(f => f.value),
@@ -3470,6 +3587,7 @@ const selectAllEditExerciseTypes = () => {
 }
 
 const selectRecommendedEditExerciseTypes = () => {
+  if (isGeneratingEditExercises.value) return
   editAsgSelectedExerciseTypes.value = [
     'listen_and_circle',
     'read_and_fill_in_the_blank',
@@ -3479,77 +3597,38 @@ const selectRecommendedEditExerciseTypes = () => {
 }
 
 const generateWorksheetAIForEdit = async () => {
-  const vocabList = editAsgVocabText.value
-    .split(/[,;\n]+/)
-    .map(w => w.trim())
-    .filter(Boolean)
-  if (!vocabList.length) {
-    notify('Please enter at least 1 vocabulary word.', 'warning')
+  if (isGeneratingEditExercises.value) return
+  const vocabulary = parseWorksheetVocabulary(editAsgVocabText.value)
+  if (!vocabulary.length || !editAsgSelectedExerciseTypes.value.length) {
+    editGenerationError.value = { message: 'Enter vocabulary and select at least one exercise format.', issues: [] }
     return
   }
-
-  // Auto-detect question pattern(s) if pasted in vocab list
-  const existingEditQuestions = (editAsgCustomQuestion.value || '')
-    .split(/[,;\n]+/)
-    .map(q => q.trim())
-    .filter(Boolean)
-  const cleanVocab = []
-  for (const item of vocabList) {
-    if (item.includes('?') || item.includes('-->') || item.includes('->')) {
-      const qMatches = item.match(/([A-Za-z0-9\s,'"\(\)]+\?)/g)
-      if (qMatches) {
-        for (const q of qMatches) {
-          const qTrim = q.trim()
-          if (qTrim && !existingEditQuestions.includes(qTrim)) {
-            existingEditQuestions.push(qTrim)
-          }
-        }
-        editAsgCustomQuestion.value = existingEditQuestions.join(', ')
-        if (!editAsgSelectedExerciseTypes.value.includes('answer_the_question')) {
-          editAsgSelectedExerciseTypes.value.push('answer_the_question')
-        }
-      }
-      const qIdx = item.search(/[A-Z][^?]*\?/)
-      const stripped = qIdx > 0 ? item.substring(0, qIdx).replace(/[\.,;: ]+$/, '').trim() : (item.includes('?') ? '' : item.trim())
-      if (stripped) cleanVocab.push(stripped)
-    } else {
-      cleanVocab.push(item)
-    }
-  }
-  const customQ = editAsgCustomQuestion.value.trim()
-
-    if (!editAsgSelectedExerciseTypes.value.length) {
-    notify('Please select at least 1 exercise format.', 'warning')
-    return
-  }
+  if (editGeneratedExercises.value.length && !window.confirm('Replace the current questions only after a new worksheet passes the AI checks?')) return
   isGeneratingEditExercises.value = true
+  editGenerationError.value = null
+  editGenerationStage.value = 'Preparing your worksheet…'
+  editGenerationController = new AbortController()
+  const generationStarted = Date.now()
   try {
-    const res = await fetch(`${props.backendUrl}/api/teacher/worksheet/generate`, {
-      method: 'POST',
-      headers: getTeacherAuthHeaders(),
-      body: JSON.stringify({
-        target_vocabulary: cleanVocab.length ? cleanVocab : vocabList,
-        exercise_types: editAsgSelectedExerciseTypes.value,
-        grade_level: editAsgGradeLevel.value,
-        accent: editAsgAccent.value || 'en-GB',
-        title: editAsgTitle.value.trim(),
-        target_question: customQ
-      })
-    })
-        if (!res.ok) {
-      const err = await res.json()
-      throw new Error(err.detail || 'Failed to generate exercises')
-    }
-    const data = await res.json()
-    if (!editAsgTitle.value.trim() && data.title) {
-      editAsgTitle.value = data.title
-    }
-    editGeneratedExercises.value = data.exercises || []
-    notify(`Generated ${editGeneratedExercises.value.length} interactive exercises with AI!`, 'success')
-  } catch (e) {
-    notify(e.message || 'Error generating worksheet.', 'error')
+    const data = await requestVerifiedWorksheet(props.backendUrl, getTeacherAuthHeaders(), {
+      target_vocabulary: vocabulary,
+      exercise_types: [...editAsgSelectedExerciseTypes.value],
+      grade_level: editAsgGradeLevel.value,
+      title: editAsgTitle.value.trim(),
+      sentence_patterns: parseWorksheetPatterns(editAsgCustomQuestion.value),
+    }, editGenerationController.signal, message => { editGenerationStage.value = message })
+    recordWorksheetDuration(editAsgSelectedExerciseTypes.value, (Date.now() - generationStarted) / 1000)
+    // Commit the new draft atomically only after generation and review have passed.
+    editGenerationWarnings.value = Array.isArray(data.generation?.warnings) ? data.generation.warnings.filter(v => typeof v === 'string') : []
+    editGeneratedExercises.value = data.exercises.map(spaceSpellingWords)
+    if (!editAsgTitle.value.trim()) editAsgTitle.value = data.title
+    editWorksheetTab.value = 'questions'
+    notify(`Created ${worksheetQuestionCount(data.exercises)} questions. Please review all questions before assigning.`, 'success')
+  } catch (err) {
+    editGenerationError.value = { message: err.message || 'The worksheet could not be created. Your current worksheet has been kept.', issues: err.issues || [], kind: err.code === 'cancelled' ? 'info' : 'error' }
   } finally {
     isGeneratingEditExercises.value = false
+    editGenerationController = null
   }
 }
 
@@ -3562,6 +3641,7 @@ const moveEditExercise = (index, delta) => {
 }
 
 const deleteEditExercise = (index) => {
+  if (!window.confirm('Delete this question from the worksheet?')) return
   editGeneratedExercises.value.splice(index, 1)
 }
 
@@ -3578,6 +3658,8 @@ const addCustomEditExercise = () => {
 }
 
 const openEditAssignmentModal = (asg) => {
+  editGenerationWarnings.value = []
+  editGenerationError.value = null
   editingAsg.value = asg
   const type = asg.assignment_type || 'sentence'
   editAsgType.value = type
@@ -3586,22 +3668,22 @@ const openEditAssignmentModal = (asg) => {
   editAsgDueDate.value = asg.due_date || ''
   editAsgImageUrl.value = asg.image_url || ''
   editAsgPictureTopic.value = asg.topic_sentence || ''
-  
+
   // Guiding questions for Picture
   const gq = Array.isArray(asg.guiding_questions) ? asg.guiding_questions : []
   editAsgGuidingQuestionsList.value = gq.length > 0 ? [...gq] : ['What is the primary subject in this scene?']
   editAsgGuidingQuestionsText.value = editAsgGuidingQuestionsList.value.join('\n')
   editAsgQuestionsMode.value = 'list'
-  
+
   // Target keywords for Picture
   const tk = Array.isArray(asg.target_keywords) ? asg.target_keywords : []
   editAsgTargetKeywordsText.value = tk.join(', ')
-  
+
   // Worksheet data
   editAsgVocabText.value = asg.topic_sentence || ''
   editAsgGradeLevel.value = selectedClass.value?.grade_level || 'Grade 4'
   editAsgAccent.value = 'en-GB'
-  
+
   let exercises = []
   try {
     exercises = asg.content_json ? JSON.parse(asg.content_json) : []
@@ -3609,7 +3691,7 @@ const openEditAssignmentModal = (asg) => {
   } catch (e) {
     exercises = []
   }
-  editGeneratedExercises.value = exercises
+  editGeneratedExercises.value = balanceLegacyChoices(exercises).map(spaceSpellingWords)
 
   // Dynamically restore all exercise types present in this assignment
   const typesInExercises = exercises.map(e => e.type).filter(Boolean)
@@ -3627,15 +3709,18 @@ const openEditAssignmentModal = (asg) => {
   // Restore Target Model Question(s)
   let restoredQuestions = ''
   if (Array.isArray(asg.guiding_questions) && asg.guiding_questions.length > 0) {
-    restoredQuestions = asg.guiding_questions.join(', ')
+    restoredQuestions = asg.guiding_questions.join('\n')
   } else {
     const qList = exercises.filter(e => e.type === 'answer_the_question').map(e => e.question_text).filter(Boolean)
     if (qList.length > 0) {
-      restoredQuestions = Array.from(new Set(qList)).join(', ')
+      restoredQuestions = Array.from(new Set(qList)).join('\n')
     }
   }
   editAsgCustomQuestion.value = restoredQuestions
-  
+
+  editGenerationError.value = null
+  checkWorksheetService()
+  editWorksheetTab.value = 'questions'
   showEditAssignmentModal.value = true
 }
 
@@ -3668,7 +3753,7 @@ const submitEditAssignment = async () => {
     } else if (type === 'worksheet') {
       payload.topic_sentence = editAsgVocabText.value.trim() || editAsgTitle.value.trim()
       payload.content_json = JSON.stringify(editGeneratedExercises.value || [])
-      payload.guiding_questions = editAsgCustomQuestion.value ? [editAsgCustomQuestion.value.trim()] : []
+      payload.guiding_questions = editAsgCustomQuestion.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
       payload.time_limit_seconds = 0
     }
     const res = await fetch(`${props.backendUrl}/api/assignments/${editingAsg.value.id}/update`, {
@@ -4054,7 +4139,7 @@ const submitCreateAssignment = async () => {
         due_date: newAsgDueDate.value.trim(),
         assignment_type: newAsgType.value,
         image_url: newAsgImageUrl.value.trim(),
-        guiding_questions: isWorksheet ? (newAsgCustomQuestion.value ? [newAsgCustomQuestion.value.trim()] : []) : gQuestions,
+        guiding_questions: isWorksheet ? (newAsgCustomQuestion.value.split(/\r?\n/).map(line => line.trim()).filter(Boolean)) : gQuestions,
         target_keywords: tKeywords,
         content_json: isWorksheet ? JSON.stringify(generatedExercises.value) : '',
         time_limit_seconds: 0
@@ -4072,6 +4157,7 @@ const submitCreateAssignment = async () => {
       newAsgVocabText.value = ''
       newAsgCustomQuestion.value = ''
       generatedExercises.value = []
+      createGenerationWarnings.value = []
       showCreateAssignmentModal.value = false
       notify('Homework assigned to classroom!', 'success')
       await selectClass(selectedClassId.value)
@@ -4205,6 +4291,25 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.assignment-editor-card { padding: 0 !important; }
+.assignment-editor-toolbar { position: sticky; top: 0; z-index: 5; background: white; padding: 14px 24px; }
+.assignment-editor-content { width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px 24px; }
+.worksheet-question { border: 1px solid #e0e5ed; border-radius: 10px; overflow: hidden; background: white; }
+.worksheet-question[open] { border-color: #a9c2e4; }
+.worksheet-question-summary { display: flex; align-items: center; gap: 12px; padding: 16px; cursor: pointer; list-style: none; }
+.worksheet-question-summary::-webkit-details-marker { display: none; }
+.worksheet-question-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.worksheet-question[open] > summary .worksheet-question-chevron { transform: rotate(180deg); }
+.worksheet-question-warning { border: 2px solid #ef4444 !important; background-color: #fff9f9 !important; }
+.worksheet-question-warning > summary { background-color: #fef2f2 !important; }
+.worksheet-question > .v-card { border: 0 !important; border-top: 1px solid #e0e5ed !important; border-radius: 0 !important; }
+@media (max-width: 600px) {
+  .assignment-editor-content { padding: 18px 12px; }
+  .assignment-editor-toolbar { padding: 10px 12px; }
+  .worksheet-question-summary { flex-wrap: wrap; gap: 8px; }
+  .worksheet-question-title { flex-basis: 75%; }
+}
+
 .bg-gradient-indigo {
   background: linear-gradient(135deg, #3f51b5 0%, #1a237e 100%);
 }
