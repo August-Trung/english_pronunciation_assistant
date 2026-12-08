@@ -19,8 +19,9 @@ If a user shares this package URL (`https://www.npmjs.com/package/@augusttrung12
    *(If the user provided their FLUENT email/password in the prompt, pass `--email "<EMAIL>" --password "<PASSWORD>"`. Otherwise omit them — the user can log in via `fluent_login` on first use.)*
 
 2. **Use Immediately in the Current Session (No Reload Needed!):**
-   If your current chat session has not hot-reloaded `fluent-mcp` MCP tools yet, **do not ask the user to restart first** — run any tool directly via CLI using:
+   If your current chat session has not hot-reloaded `fluent-mcp` MCP tools yet, **do not ask the user to restart first** and **never run bare `npx -y @augusttrung1278/fluent-mcp` in a shell** (that starts the stdio server and blocks). Instead, run:
    ```bash
+   npx -y @augusttrung1278/fluent-mcp@latest tools
    npx -y @augusttrung1278/fluent-mcp@latest call <tool_name> '<json_args>'
    ```
    For example: `npx -y @augusttrung1278/fluent-mcp@latest call fluent_list_classes` or `call fluent_prompt`. (From the next conversation onward, native MCP tools `fluent_*` will also be loaded automatically.)

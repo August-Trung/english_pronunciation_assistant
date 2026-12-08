@@ -25,6 +25,9 @@ if (args[0] === 'install') {
   for (const line of lines) {
     console.log(`${dryRun ? '[DRY RUN] ' : ''}${line}`)
   }
+} else if (args[0] === 'tools' || args[0] === 'list' || args[0] === '--help' || args[0] === '-h') {
+  const help = await executeTool('fluent_help')
+  console.log(JSON.stringify(help, null, 2))
 } else if (args[0] === 'call') {
   const toolName = args[1]
   if (!toolName) {
