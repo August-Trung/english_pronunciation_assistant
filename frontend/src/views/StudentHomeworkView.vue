@@ -554,12 +554,9 @@
                       >
                         Listen
                       </v-btn>
-                      <span v-else-if="ex.type === 'read_and_match'" class="text-body-2 font-weight-medium text-grey-darken-4">
-                        {{ key }}
-                      </span>
                     </div>
 
-                    <div style="min-width: 220px; max-width: 340px;" class="flex-grow-1">
+                    <div style="min-width: 240px; max-width: 420px;" class="flex-grow-1">
                       <v-select
                         :model-value="(getWorksheetAnswer(asg.assignment_id, ex.id) || {})[key]"
                         :items="getMatchingOptions(ex)"
@@ -571,9 +568,33 @@
                         @update:model-value="selVal => setWorksheetMatchAnswer(asg.assignment_id, ex.id, key, selVal)"
                       >
                         <template #item="{ props: itemProps, item }">
-                          <v-list-item v-bind="itemProps"><template #prepend><WorksheetImage v-if="optionImage(ex, item.raw)" :show-credit="false" :image="optionImage(ex, item.raw)" :backend-url="props.backendUrl" alt="Matching option illustration" style="width: 80px" class="mr-3" /></template></v-list-item>
+                          <v-list-item v-bind="itemProps">
+                            <template #prepend>
+                              <WorksheetImage
+                                v-if="optionImage(ex, item?.raw ?? item)"
+                                :show-credit="false"
+                                :image="optionImage(ex, item?.raw ?? item)"
+                                :backend-url="props.backendUrl"
+                                alt="Matching option illustration"
+                                style="width: 80px"
+                                class="mr-3"
+                              />
+                            </template>
+                          </v-list-item>
                         </template>
-                        <template #selection="{ item }"><span class="d-flex align-center ga-2"><WorksheetImage v-if="optionImage(ex, item.raw)" :show-credit="false" :image="optionImage(ex, item.raw)" :backend-url="props.backendUrl" alt="Selected option illustration" style="width: 45px" />{{ item.title }}</span></template>
+                        <template #selection="{ item }">
+                          <span class="d-flex align-center ga-2 text-body-2 font-weight-medium text-grey-darken-4 text-truncate">
+                            <WorksheetImage
+                              v-if="optionImage(ex, item?.raw ?? item)"
+                              :show-credit="false"
+                              :image="optionImage(ex, item?.raw ?? item)"
+                              :backend-url="props.backendUrl"
+                              alt="Selected option illustration"
+                              style="width: 45px"
+                            />
+                            <span class="text-truncate">{{ item?.title ?? item?.raw ?? item }}</span>
+                          </span>
+                        </template>
                       </v-select>
                     </div>
                   </div>
