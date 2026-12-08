@@ -119,6 +119,8 @@ test('installFluentMcp writes npx config and copies skill', async () => {
     assert.deepEqual(ag.mcpServers['fluent-mcp'].args, ['-y', '@augusttrung1278/fluent-mcp'])
     const codex = await readFile(path.join(home, '.codex', 'config.toml'), 'utf8')
     assert.match(codex, /\[mcp_servers\.fluent-mcp\]/)
+    const listeningSkill = await readFile(path.join(home, '.gemini', 'config', 'skills', 'fluent-listening', 'SKILL.md'), 'utf8')
+    assert.match(listeningSkill, /fluent-listening/)
   } finally {
     await rm(home, { recursive: true, force: true })
   }

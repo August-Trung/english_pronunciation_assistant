@@ -10,11 +10,12 @@ Allows English teachers to drop `.pdf`, `.docx`, `.txt`, or images into any AI A
 
 If a user shares this package URL (`https://www.npmjs.com/package/@augusttrung1278/fluent-mcp`) and asks you to read and install it, execute the following steps automatically:
 
-1. **Install MCP Server & `fluent-teacher` Skill:**
+1. **Install MCP Server & All 8 `/fluent-*` Skills:**
    Run:
    ```bash
    npx -y @augusttrung1278/fluent-mcp@latest install --target all
    ```
+   This installs `fluent-teacher`, `fluent-listening`, `fluent-picture`, `fluent-flashcards`, `fluent-speaking`, `fluent-classes`, `fluent-gradebook`, and `fluent-announce` so teachers can type `/fluent` to pick any workflow.
    *(If the user provided their FLUENT email/password in the prompt, pass `--email "<EMAIL>" --password "<PASSWORD>"`. Otherwise omit them — the user can log in via `fluent_login` on first use.)*
 
 2. **Use Immediately in the Current Session (No Reload Needed!):**

@@ -1,11 +1,11 @@
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DEFAULT_BACKEND_URL } from './client.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const SKILL_SOURCE = path.resolve(__dirname, '..', 'skills', 'fluent-teacher')
+const SKILLS_ROOT = path.resolve(__dirname, '..', 'skills')
 
 export function buildNpxMcpEntry({ backendUrl = DEFAULT_BACKEND_URL, email = '', password = '' } = {}) {
   const env = { FLUENT_BACKEND_URL: backendUrl.replace(/\/+$/, '') }
@@ -22,19 +22,19 @@ function targetPaths(home) {
   return {
     antigravity: {
       mcp: path.join(home, '.gemini', 'antigravity', 'mcp_config.json'),
-      skill: path.join(home, '.gemini', 'config', 'skills', 'fluent-teacher'),
+      skillsDir: path.join(home, '.gemini', 'config', 'skills'),
     },
     claude: {
       mcp: path.join(home, '.claude.json'),
-      skill: path.join(home, '.claude', 'skills', 'fluent-teacher'),
+      skillsDir: path.join(home, '.claude', 'skills'),
     },
     cursor: {
       mcp: path.join(home, '.cursor', 'mcp.json'),
-      skill: path.join(home, '.cursor', 'skills', 'fluent-teacher'),
+      skillsDir: path.join(home, '.cursor', 'skills'),
     },
     codex: {
       mcp: path.join(home, '.codex', 'config.toml'),
-      skill: path.join(home, '.agents', 'skills', 'fluent-teacher'),
+      skillsDir: path.join(home, '.agents', 'skills'),
     },
   }
 }
@@ -95,12 +95,16 @@ export async function installFluentMcp({
     summary.push(`[${target}] MCP config -> ${mcpPath}`)
 
     if (installSkill) {
-      const skillDest = paths[target].skill
+      const entries = await readdir(SKILLS_ROOT, { withFileTypes: true })
+      const skillFolders = entries.filter((e) => e.isDirectory()).map((e) => e.name)
+      const destRoot = paths[target].skillsDir
       if (!dryRun) {
-        await mkdir(skillDest, { recursive: true })
-        await cp(SKILL_SOURCE, skillDest, { recursive: true })
+        await mkdir(destRoot, { recursive: true })
+        for (const name of skillFolders) {
+          await cp(path.join(SKILLS_ROOT, name), path.join(destRoot, name), { recursive: true })
+        }
       }
-      summary.push(`[${target}] Skill -> ${skillDest}`)
+      summary.push(`[${target}] Skills (${skillFolders.length}) -> ${destRoot}`)
     }
   }
   return summary

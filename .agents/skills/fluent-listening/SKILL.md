@@ -1,0 +1,15 @@
+---
+name: fluent-listening
+description: Create primary-school listening exercises (listen_and_circle, listen_and_tick, listen_and_tick_or_cross, listen_and_match, listen_and_number) from a PDF, Word (.docx), or lesson text and publish to a FLUENT class.
+---
+
+# FLUENT Listening Exercise Builder
+
+Follow this workflow (use native `fluent_*` MCP tools, or `npx -y @augusttrung1278/fluent-mcp@latest call <tool> '<json>'` if MCP hasn't reloaded yet):
+
+1. If a `.pdf`, `.docx`, `.txt`, or `.md` file is attached or referenced, call `fluent_extract_document(file_path)`.
+2. Call `fluent_list_classes` to identify the target `class_id` (ask the teacher if multiple classes exist and none was specified).
+3. Call `fluent_get_worksheet_schema` (defaults to the 5 listening types).
+4. Draft age-appropriate Grade 1–5 listening questions with clear English `instruction` and natural `audio_text` for TTS playback.
+5. Call `fluent_validate_worksheet(worksheet_json)` and fix any validation errors until `valid: true`.
+6. Show a concise summary and publish via `fluent_create_assignment(class_id, title, topic_sentence, assignment_type="worksheet", content_json=...)`.
