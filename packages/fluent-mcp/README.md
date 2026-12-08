@@ -36,6 +36,7 @@ If a user shares this package URL (`https://www.npmjs.com/package/@augusttrung12
 
 ## 🛠️ Available MCP Tools
 
+- `fluent_help` / `fluent_prompt` — Show tool guide, workflows, and ready-to-use teacher prompts.
 - `fluent_whoami` / `fluent_login` — Check or start an educator session.
 - `fluent_list_classes` — List classrooms (`class_id`, `name`, `join_code`).
 - `fluent_get_class_gradebook` — Inspect student scores and pending homework.

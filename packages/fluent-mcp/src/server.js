@@ -12,7 +12,38 @@ function ok(data) {
 }
 
 export function createFluentMcpServer() {
-  const server = new McpServer({ name: 'fluent-mcp', version: '1.0.1' })
+  const server = new McpServer({ name: 'fluent-mcp', version: '1.0.2' })
+
+  const PROMPT_TEMPLATES = {
+    listening: {
+      title: 'Tạo bài tập Nghe từ file PDF/Word',
+      tools_used: ['fluent_extract_document', 'fluent_list_classes', 'fluent_get_worksheet_schema', 'fluent_validate_worksheet', 'fluent_create_assignment', 'fluent_post_announcement'],
+      prompt: 'Đọc file giáo án tôi vừa gửi, lấy ra các từ vựng và mẫu câu chính để tạo 1 bài tập nghe gồm 6 câu (listen_and_circle và listen_and_tick_or_cross) cho lớp Grade 4A, kiểm tra hợp lệ rồi đăng lên hệ thống và đăng kèm thông báo nhắc các bạn làm trước thứ Sáu.',
+    },
+    picture: {
+      title: 'Tạo bài Tả tranh + Agent tự vẽ ảnh minh họa',
+      tools_used: ['fluent_upload_image', 'fluent_list_classes', 'fluent_create_assignment'],
+      prompt: 'Hãy vẽ giúp tôi 1 bức tranh hoạt hình về một gia đình đang dã ngoại trong công viên (chủ đề Picnic), upload ảnh đó lên FLUENT và tạo thành bài tập Describe Picture kèm 3 câu hỏi gợi ý cho lớp Grade 3B.',
+    },
+    flashcards: {
+      title: 'Tạo bộ Flashcards + Bài luyện phát âm từ 1 giáo án',
+      tools_used: ['fluent_extract_document', 'fluent_create_flashcard_deck', 'fluent_create_assignment'],
+      prompt: 'Dựa vào file Word này, hãy tạo 1 bộ Flashcards gồm 8 từ mới (có IPA và nghĩa tiếng Việt) và tạo thêm 1 bài tập luyện phát âm câu mẫu giao tiếp cho lớp Grade 5A.',
+    },
+    gradebook: {
+      title: 'Rà soát học sinh yếu / chưa nộp bài & nhắc lớp',
+      tools_used: ['fluent_list_classes', 'fluent_get_class_gradebook', 'fluent_post_announcement'],
+      prompt: 'Kiểm tra bảng điểm lớp Grade 4A, liệt kê những bạn chưa làm bài tập gần nhất hoặc điểm dưới 6, sau đó đăng một thông báo động viên nhẹ nhàng lên lớp.',
+    },
+  }
+
+  server.tool(
+    'fluent_prompt',
+    'Get ready-to-use Vietnamese prompt templates for teachers (filter by category: all, listening, picture, flashcards, gradebook).',
+    { category: z.enum(['all', 'listening', 'picture', 'flashcards', 'gradebook']).default('all') },
+    async ({ category }) =>
+      ok(category === 'all' ? PROMPT_TEMPLATES : { [category]: PROMPT_TEMPLATES[category] })
+  )
 
   server.tool(
     'fluent_help',
