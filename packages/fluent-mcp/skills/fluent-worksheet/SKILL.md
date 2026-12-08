@@ -7,10 +7,23 @@ description: Create a Dynamic Vocab Worksheet (listening, reading, writing, and 
 
 **Teacher-Friendly UX Rule:** Never show raw `class_id` (e.g., `ID: 69`) or snake_case type names (`listen_and_circle`, `read_and_fill_in_the_blank`, `question_image`, `option_images`) to the teacher. Use friendly class names and natural Vietnamese exercise labels.
 
-## Supported Exercise Types inside Dynamic Worksheet (`assignment_type="worksheet"`)
-- **Listening:** `listen_and_circle`, `listen_and_tick`, `listen_and_tick_or_cross`, `listen_and_match`, `listen_and_number`
-- **Reading:** `read_and_fill_in_the_blank`, `read_and_circle`, `read_and_match`
-- **Writing & Production:** `write_the_missing_word`, `unscramble_words`, `answer_the_question`
+## Supported Exercise Groups & Sub-Formats (`assignment_type="worksheet"`)
+1. **Listening Tasks (British English `en-GB` Voice):**
+   - **Listen & Circle** (`listen_and_circle`)
+   - **Listen & Tick** (`listen_and_tick`)
+   - **Listen & Tick / Cross** (`listen_and_tick_or_cross`)
+   - **Listen & Match** (`listen_and_match`)
+   - **Listen & Number** (`listen_and_number`)
+2. **Reading Tasks:**
+   - **Read & Fill in Blank** (`read_and_fill_in_the_blank`)
+   - **Read & Circle** (`read_and_circle` — True/False reading comprehension with `passage_text`, `example`, `questions`)
+   - **Read & Match** (`read_and_match`)
+3. **Writing & Production Tasks:**
+   - **Write Missing Word** (`write_the_missing_word`)
+   - **Unscramble Sentence** (`unscramble_words`)
+   - **Answer Question** (`answer_the_question`)
+
+*(When asking the teacher which formats to include, always use the friendly labels above — e.g. **Listen & Circle**, **Read & Fill in Blank**, **Write Missing Word** — never raw snake_case names.)*
 
 ## Attaching Images Inside a Dynamic Worksheet
 Whenever a question or its answer choices need illustrations (from the teacher's computer or AI-generated):

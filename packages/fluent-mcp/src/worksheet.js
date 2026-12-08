@@ -43,6 +43,20 @@ export function getWorksheetSchemaPayload(exerciseTypes = null) {
         ...(type === 'listen_and_number'
           ? { options: ['item1', 'item2'], correct_answer: ['item1', 'item2'] }
           : {}),
+        ...(type === 'read_and_circle'
+          ? {
+              passage_text: 'string (short primary-school reading passage)',
+              example: { statement: 'string', correct_answer: 'True', evidence: 'exact quote from passage_text' },
+              questions: [{ id: 'q1', statement: 'string', correct_answer: 'True', evidence: 'exact quote from passage_text' }],
+              correct_answer: { q1: 'True' },
+            }
+          : {}),
+        ...(type === 'write_the_missing_word'
+          ? { question_text: 'string', masked_target: 'a _ _ l e', hint: 'optional clue', correct_answer: 'apple' }
+          : {}),
+        ...(type === 'unscramble_words'
+          ? { options: ['is', 'This', 'dog', 'a'], correct_answer: 'This is a dog' }
+          : {}),
         question_image: { url: 'optional https://... URL from fluent_upload_image' },
         option_images: { choice1: { url: 'optional https://... URL from fluent_upload_image' } },
         image_only_options: false,
@@ -111,6 +125,24 @@ export function validateWorksheet(draft) {
     if (ex.type === 'listen_and_number') {
       if (!Array.isArray(ex.correct_answer) || ex.correct_answer.length < 2) {
         errors.push(`${prefix}: 'listen_and_number' requires 'correct_answer' as an ordered list of >=2 strings.`)
+      }
+    }
+    if (ex.type === 'read_and_circle') {
+      if (!String(ex.passage_text || '').trim()) {
+        errors.push(`${prefix} (read_and_circle): requires 'passage_text'.`)
+      }
+      if (!Array.isArray(ex.questions) || !ex.questions.length) {
+        errors.push(`${prefix} (read_and_circle): requires non-empty 'questions' array.`)
+      }
+    }
+    if (ex.type === 'write_the_missing_word') {
+      if (!String(ex.question_text || '').trim() || !String(ex.correct_answer || '').trim()) {
+        errors.push(`${prefix} (write_the_missing_word): requires 'question_text' and 'correct_answer'.`)
+      }
+    }
+    if (ex.type === 'unscramble_words') {
+      if (!String(ex.correct_answer || '').trim()) {
+        errors.push(`${prefix} (unscramble_words): requires 'correct_answer' sentence.`)
       }
     }
     if (ex.question_image !== undefined && ex.question_image !== null) {
