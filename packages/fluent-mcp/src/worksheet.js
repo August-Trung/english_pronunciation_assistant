@@ -43,6 +43,9 @@ export function getWorksheetSchemaPayload(exerciseTypes = null) {
         ...(type === 'listen_and_number'
           ? { options: ['item1', 'item2'], correct_answer: ['item1', 'item2'] }
           : {}),
+        question_image: { url: 'optional https://... URL from fluent_upload_image' },
+        option_images: { choice1: { url: 'optional https://... URL from fluent_upload_image' } },
+        image_only_options: false,
         points: 2,
       })),
     },
@@ -108,6 +111,22 @@ export function validateWorksheet(draft) {
     if (ex.type === 'listen_and_number') {
       if (!Array.isArray(ex.correct_answer) || ex.correct_answer.length < 2) {
         errors.push(`${prefix}: 'listen_and_number' requires 'correct_answer' as an ordered list of >=2 strings.`)
+      }
+    }
+    if (ex.question_image !== undefined && ex.question_image !== null) {
+      if (typeof ex.question_image !== 'object' || !String(ex.question_image.url || '').trim()) {
+        errors.push(`${prefix}: 'question_image' must be an object with non-empty 'url' (e.g. { url: "https://..." }).`)
+      }
+    }
+    if (ex.option_images !== undefined && ex.option_images !== null) {
+      if (typeof ex.option_images !== 'object' || Array.isArray(ex.option_images)) {
+        errors.push(`${prefix}: 'option_images' must be a map of { "<option>": { url: "https://..." } }.`)
+      } else {
+        for (const [optKey, imgObj] of Object.entries(ex.option_images)) {
+          if (!imgObj || typeof imgObj !== 'object' || !String(imgObj.url || '').trim()) {
+            errors.push(`${prefix}.option_images['${optKey}']: must be an object with non-empty 'url'.`)
+          }
+        }
       }
     }
   })

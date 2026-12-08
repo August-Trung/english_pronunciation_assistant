@@ -43,6 +43,8 @@ test('validateWorksheet accepts valid listening worksheet and rejects missing au
         question_text: 'What fruit does he like?',
         options: ['apples', 'bananas'],
         correct_answer: 'apples',
+        question_image: { url: 'https://cdn.test/fruit.webp' },
+        option_images: { apples: { url: 'https://cdn.test/apple.webp' } },
       },
     ],
   })
