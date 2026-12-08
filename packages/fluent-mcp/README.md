@@ -1,11 +1,48 @@
 # @augusttrung1278/fluent-mcp
 
-FLUENT Educator MCP Server & Skill Installer for **Antigravity**, **Codex**, **Claude Code**, and **Cursor**.
+Official **FLUENT Educator MCP Server & Skill Installer** for **Antigravity**, **Codex**, **Claude Code**, and **Cursor**.
 
-## Prompt mặc định dành cho Giảng viên (Copy & Dán vào Agent)
-> Hãy cài đặt `@augusttrung1278/fluent-mcp` từ npm (`npx -y @augusttrung1278/fluent-mcp install --target all --email "<EMAIL_CUA_TOI>"`) và kích hoạt skill `fluent-teacher` vào máy giúp tôi. Sau khi cài xong, kiểm tra kết nối tới FLUENT và báo lại khi sẵn sàng nhận file PDF/Word để tạo bài tập.
+Allows English teachers to drop `.pdf`, `.docx`, `.txt`, or images into any AI Agent and publish validated listening worksheets, speaking/shadowing assignments, picture tasks, and vocabulary flashcards directly to **FLUENT** (`https://aorse-fluent-english-backend.hf.space`).
 
-## Manual CLI
-```bash
-npx -y @augusttrung1278/fluent-mcp install --target antigravity --email "teacher@fluent.edu.vn"
-```
+---
+
+## 🤖 Instructions for AI Agents (Read & Execute Automatically)
+
+If a user shares this package URL (`https://www.npmjs.com/package/@augusttrung1278/fluent-mcp`) and asks you to read and install it, execute the following steps automatically:
+
+1. **Install MCP Server & `fluent-teacher` Skill:**
+   Run:
+   ```bash
+   npx -y @augusttrung1278/fluent-mcp@latest install --target all
+   ```
+   *(If the user provided their FLUENT email/password in the prompt, pass `--email "<EMAIL>" --password "<PASSWORD>"`. Otherwise omit them — the user can log in via `fluent_login` on first use.)*
+
+2. **Verify Installation:**
+   Confirm that `mcpServers.fluent-mcp` (`npx -y @augusttrung1278/fluent-mcp`) and the `fluent-teacher` skill (`SKILL.md`) were written for the user's active agent client (`antigravity`, `codex`, `claude`, or `cursor`).
+
+3. **Confirm Readiness to the User (in Vietnamese):**
+   Tell the teacher installation is complete, ask them to reload/restart MCP tools if needed, and invite them to drop a `.pdf`/`.docx`/image file or give a lesson request (e.g., *"Tạo bài tập nghe theo file tôi vừa gửi cho lớp 4A"*).
+
+---
+
+## 📋 Prompt mặc định dành cho Giảng viên (Copy & Dán)
+
+> Bạn hãy vào link https://www.npmjs.com/package/@augusttrung1278/fluent-mcp đọc rồi cài cho tôi. Tài khoản FLUENT của tôi là `<EMAIL>`, mật khẩu `<MAT_KHAU>`. Sau đó kiểm tra các lớp tôi đang dạy để sẵn sàng tạo bài tập.
+
+*(Nếu không muốn ghi mật khẩu vào prompt, chỉ cần dán:)*
+> Bạn hãy vào link https://www.npmjs.com/package/@augusttrung1278/fluent-mcp đọc rồi cài cho tôi. Sau đó hướng dẫn tôi đăng nhập FLUENT để bắt đầu tạo bài tập từ file PDF/Word.
+
+---
+
+## 🛠️ Available MCP Tools
+
+- `fluent_whoami` / `fluent_login` — Check or start an educator session.
+- `fluent_list_classes` — List classrooms (`class_id`, `name`, `join_code`).
+- `fluent_get_class_gradebook` — Inspect student scores and pending homework.
+- `fluent_extract_document` — Extract clean text from local `.pdf`, `.docx`, `.txt`, `.md`.
+- `fluent_get_worksheet_schema` — Get FLUENT's exact schema for all 11 exercise types (defaults to the 5 listening types: `listen_and_circle`, `listen_and_tick`, `listen_and_tick_or_cross`, `listen_and_match`, `listen_and_number`).
+- `fluent_validate_worksheet` — Validate and normalize draft worksheet JSON before publishing.
+- `fluent_upload_image` — Upload a local or AI-generated image to permanent FLUENT storage and return `image_url`.
+- `fluent_create_assignment` — Publish listening worksheets, picture tasks, speaking, or shadowing assignments to a class.
+- `fluent_create_flashcard_deck` — Create vocabulary flashcard decks.
+- `fluent_post_announcement` — Post a class announcement.
