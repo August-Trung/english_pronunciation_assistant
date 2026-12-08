@@ -1,0 +1,36 @@
+{
+  "name": "@augusttrung1278/fluent-mcp",
+  "version": "1.0.0",
+  "description": "FLUENT Educator MCP Server & Skill Installer for Antigravity, Codex, Claude Code, and Cursor",
+  "type": "module",
+  "bin": {
+    "fluent-mcp": "./bin/fluent-mcp.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "skills/",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node ./bin/fluent-mcp.js",
+    "test": "node --test test"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "fluent",
+    "english",
+    "education"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "mammoth": "^1.8.0",
+    "pdf-parse": "^1.1.1",
+    "zod": "^3.24.0"
+  }
+}
