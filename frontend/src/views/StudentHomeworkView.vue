@@ -124,25 +124,15 @@
       </v-chip>
     </div>
 
-    <!-- Assignments List -->
+    <!-- Assignments List (Compact Mission Cards Only) -->
     <div id="tour-student-hw-list" class="d-flex flex-column ga-3">
-      <div v-if="activeAssignmentId !== null" class="mb-1">
-        <button
-          type="button"
-          class="kids-btn-pill kids-btn-white kids-btn-sm font-weight-black"
-          @click="activeAssignmentId = null"
-        >
-          <v-icon size="small">mdi-arrow-left</v-icon>
-          <span>Back to All Missions</span>
-        </button>
-      </div>
-
       <v-card
-        v-for="asg in visibleAssignments"
+        v-for="asg in filteredAssignments"
         :key="asg.assignment_id"
-        class="pa-4 pa-md-5 mb-2 kids-card kids-card-interactive"
+        class="pa-4 pa-md-5 kids-card kids-card-interactive"
+        @click="openMission(asg)"
       >
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <div class="d-flex align-center ga-2 flex-wrap">
               <span class="text-subtitle-1 font-weight-black text-primary">{{ asg.title }}</span>
@@ -159,7 +149,7 @@
                 {{ asg.assignment_type === 'picture' ? 'Describe Picture' : asg.assignment_type === 'worksheet' ? 'Dynamic Worksheet' : 'Sentence Reading' }}
               </v-chip>
             </div>
-            <div class="text-caption text-grey">
+            <div class="text-caption text-grey mt-1">
               Due Date: {{ asg.due_date || 'No Deadline' }}
               <span v-if="asg.assignment_type === 'worksheet'" class="ml-2 font-weight-bold text-teal-darken-2">
                 · {{ parseExercises(asg.content_json).length }} Questions
@@ -169,7 +159,7 @@
 
           <div class="d-flex align-center ga-2">
             <v-chip
-              @click="asg.is_submitted && (selectedAssessment = asg)"
+              @click.stop="asg.is_submitted && (selectedAssessment = asg)"
               :color="getDeadlineStatus(asg).color"
               :variant="getDeadlineStatus(asg).status === 'due_soon' ? 'flat' : 'tonal'"
               size="small"
@@ -180,19 +170,107 @@
             </v-chip>
 
             <button
-              v-if="activeAssignmentId !== asg.assignment_id"
               type="button"
               class="kids-btn-pill kids-btn-sm font-weight-black"
               :class="asg.is_submitted ? 'kids-btn-blue' : 'kids-btn-green'"
-              @click="activeAssignmentId = asg.assignment_id"
+              @click.stop="openMission(asg)"
             >
               <span>{{ asg.is_submitted ? 'View Result' : 'Start Mission' }}</span>
               <v-icon size="small">mdi-arrow-right</v-icon>
             </button>
           </div>
         </div>
+      </v-card>
 
-        <template v-if="activeAssignmentId === asg.assignment_id">
+      <!-- Fullscreen Mission Workspace Dialog -->
+      <v-dialog v-model="isFocusDialogOpen" fullscreen transition="dialog-bottom-transition">
+        <v-card v-if="activeAssignment" class="d-flex flex-column fill-height bg-grey-lighten-5">
+          <!-- Fixed Top Bar -->
+          <v-toolbar color="white" flat border class="px-2 px-md-4 flex-shrink-0">
+            <v-btn icon variant="tonal" color="primary" class="mr-2" @click="closeMission">
+              <v-icon>mdi-arrow-left</v-icon>
+              <v-tooltip activator="parent" location="bottom">Back to Missions</v-tooltip>
+            </v-btn>
+            <div class="d-flex align-center ga-2 flex-wrap overflow-hidden">
+              <span class="text-subtitle-1 font-weight-black text-primary text-truncate">{{ activeAssignment.title }}</span>
+              <v-chip color="indigo" size="x-small" variant="flat" class="font-weight-bold">
+                {{ activeAssignment.class_name }}
+              </v-chip>
+            </div>
+            <v-spacer />
+            <v-chip
+              v-if="activeAssignment.assignment_type === 'worksheet'"
+              size="small"
+              color="teal-darken-2"
+              variant="tonal"
+              class="font-weight-black mr-2"
+            >
+              {{ activeAnsweredCount }} / {{ activeExercises.length }} Answered
+            </v-chip>
+            <v-chip
+              :color="getDeadlineStatus(activeAssignment).color"
+              size="small"
+              variant="tonal"
+              class="font-weight-black d-none d-sm-inline-flex"
+              :prepend-icon="getDeadlineStatus(activeAssignment).icon"
+            >
+              {{ getDeadlineStatus(activeAssignment).label }}
+            </v-chip>
+          </v-toolbar>
+
+          <!-- Split Workspace: Left Question Navigator + Right Scrollable Content -->
+          <div class="d-flex flex-column flex-md-row flex-grow-1 overflow-hidden" style="min-height: 0;">
+            <!-- Left Navigator Panel -->
+            <div class="hw-nav-sidebar bg-white border-e flex-shrink-0 pa-3 overflow-y-auto">
+              <div class="text-caption font-weight-black text-grey-darken-2 mb-2 d-flex align-center justify-space-between">
+                <span>{{ activeAssignment.assignment_type === 'worksheet' ? 'QUESTIONS' : 'MISSION TASK' }}</span>
+                <span v-if="activeAssignment.assignment_type === 'worksheet'" class="text-teal-darken-2">
+                  {{ activeAnsweredCount }}/{{ activeExercises.length }}
+                </span>
+              </div>
+
+              <!-- Worksheet Question List -->
+              <div v-if="activeAssignment.assignment_type === 'worksheet'" class="d-flex flex-row flex-md-column ga-2 overflow-x-auto pb-1">
+                <button
+                  v-for="(ex, exIdx) in activeExercises"
+                  :key="ex.id || exIdx"
+                  type="button"
+                  class="hw-q-nav-item d-flex align-center justify-space-between ga-2 pa-2 rounded-lg border text-left flex-shrink-0"
+                  :class="{
+                    'hw-q-done': isExerciseAnswered(activeAssignment, ex),
+                    'hw-q-active': activeQuestionIdx === exIdx,
+                  }"
+                  @click="scrollToQuestion(exIdx)"
+                >
+                  <div class="d-flex align-center ga-2 overflow-hidden">
+                    <span class="hw-q-num font-weight-black text-caption">#{{ exIdx + 1 }}</span>
+                    <span class="text-caption font-weight-bold text-truncate d-none d-md-inline">
+                      {{ exerciseCategory(ex.type).title }}
+                    </span>
+                  </div>
+                  <v-icon
+                    size="small"
+                    :color="isExerciseAnswered(activeAssignment, ex) ? 'success' : 'grey-lighten-1'"
+                  >
+                    {{ isExerciseAnswered(activeAssignment, ex) ? 'mdi-check-circle' : 'mdi-circle-outline' }}
+                  </v-icon>
+                </button>
+              </div>
+
+              <!-- Single-task Navigator (Sentence / Picture) -->
+              <div v-else class="pa-2 rounded-lg border bg-blue-lighten-5 border-blue d-flex align-center justify-space-between">
+                <span class="text-caption font-weight-black text-primary">1. Voice Recording</span>
+                <v-icon size="small" :color="activeAssignment.is_submitted ? 'success' : 'primary'">
+                  {{ activeAssignment.is_submitted ? 'mdi-check-circle' : 'mdi-microphone' }}
+                </v-icon>
+              </div>
+            </div>
+
+            <!-- Right Scrollable Assignment Content -->
+            <div class="flex-grow-1 overflow-y-auto pa-3 pa-md-6" style="background: #F4F7FB;">
+              <div style="max-width: 860px; margin: 0 auto;">
+                <v-card class="pa-4 pa-md-5 kids-card">
+                  <template v-for="asg in [activeAssignment]" :key="asg.assignment_id">
 
         <!-- Format Branch 1: Picture Speaking Challenge -->
         <div v-if="asg.assignment_type === 'picture'" class="mb-3">
@@ -282,6 +360,7 @@
             <div class="d-flex flex-column ga-2">
               <div
                 v-for="(detail, qIdx) in parseGradingResult(asg.answers_json).details || []"
+                :id="'hw-question-' + qIdx"
                 :key="detail.exercise_id || qIdx"
                 class="pa-3 rounded border"
                 :class="detail.is_correct ? 'bg-green-lighten-5 border-green' : 'bg-red-lighten-5 border-red'"
@@ -318,8 +397,11 @@
           <div v-else id="tour-student-hw-interactive-area" class="d-flex flex-column ga-3 mt-2">
             <div
               v-for="(ex, exIdx) in parseExercises(asg.content_json)"
+              :id="'hw-question-' + exIdx"
               :key="ex.id || exIdx"
               class="pa-3 rounded border bg-white"
+              :class="{ 'border-primary': activeQuestionIdx === exIdx }"
+              @mouseenter="activeQuestionIdx = exIdx"
             >
               <div class="d-flex align-center justify-space-between mb-2">
                 <div class="d-flex align-center ga-1">
@@ -628,8 +710,13 @@
           </div>
         </div>
         </template>
-        </template>
-      </v-card>
+                  </template>
+                </v-card>
+              </div>
+            </div>
+          </div>
+        </v-card>
+      </v-dialog>
 
       <div v-if="!filteredAssignments.length" class="text-center pa-8 bg-white kids-card mb-3">
         <template v-if="enrolledClasses.length">
@@ -871,6 +958,55 @@ import {
 
 const selectedAssessment = ref(null)
 const activeAssignmentId = ref(null)
+const activeQuestionIdx = ref(0)
+
+const isFocusDialogOpen = computed({
+  get: () => activeAssignmentId.value !== null,
+  set: (val) => {
+    if (!val) activeAssignmentId.value = null
+  },
+})
+
+const activeAssignment = computed(() =>
+  assignments.value.find((a) => a.assignment_id === activeAssignmentId.value) ?? null
+)
+
+const activeExercises = computed(() =>
+  activeAssignment.value?.assignment_type === 'worksheet'
+    ? parseExercises(activeAssignment.value.content_json)
+    : []
+)
+
+const isExerciseAnswered = (asg, ex) => {
+  if (asg?.is_submitted) return true
+  const val = getWorksheetAnswer(asg?.assignment_id, ex?.id)
+  if (val === null || val === undefined || val === '') return false
+  if (Array.isArray(val)) return val.length > 0
+  if (typeof val === 'object') {
+    return Object.values(val).some((v) => v !== null && v !== undefined && String(v).trim() !== '')
+  }
+  return Boolean(String(val).trim())
+}
+
+const activeAnsweredCount = computed(() => {
+  if (!activeAssignment.value) return 0
+  return activeExercises.value.filter((ex) => isExerciseAnswered(activeAssignment.value, ex)).length
+})
+
+const openMission = (asg) => {
+  activeAssignmentId.value = asg.assignment_id
+  activeQuestionIdx.value = 0
+}
+
+const closeMission = () => {
+  activeAssignmentId.value = null
+}
+
+const scrollToQuestion = (idx) => {
+  activeQuestionIdx.value = idx
+  const el = document.getElementById(`hw-question-${idx}`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 const props = defineProps({
   backendUrl: String,
@@ -1122,11 +1258,6 @@ const selectedClassFilter = ref('all')
 const filteredAssignments = computed(() => {
   if (selectedClassFilter.value === 'all') return assignments.value
   return assignments.value.filter(a => a.class_id === selectedClassFilter.value)
-})
-
-const visibleAssignments = computed(() => {
-  if (activeAssignmentId.value === null) return filteredAssignments.value
-  return filteredAssignments.value.filter(a => a.assignment_id === activeAssignmentId.value)
 })
 
 const getAssignmentsCountForClass = (classId) => {
@@ -1395,5 +1526,44 @@ onMounted(async () => {
 <style scoped>
 .bg-gradient-purple {
   background: linear-gradient(135deg, #7b1fa2 0%, #4a148c 100%);
+}
+
+.hw-nav-sidebar {
+  width: 100%;
+  max-height: 112px;
+}
+
+@media (min-width: 960px) {
+  .hw-nav-sidebar {
+    width: 270px;
+    max-height: none;
+  }
+}
+
+.hw-q-nav-item {
+  background: #FFFFFF;
+  border-color: #E2E8F0 !important;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.hw-q-nav-item:hover {
+  border-color: #38BDF8 !important;
+  background: #F0F9FF;
+}
+
+.hw-q-done {
+  background: #F0FDF4;
+  border-color: #86EFAC !important;
+}
+
+.hw-q-active {
+  border-color: #0284C7 !important;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+}
+
+.hw-q-num {
+  min-width: 28px;
+  color: #1E293B;
 }
 </style>
